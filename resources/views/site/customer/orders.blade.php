@@ -9,7 +9,8 @@
     <a class="form-card d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 text-reset text-decoration-none" href="{{ route('customer.orders.show', $order->order_number) }}">
       <div><strong>{{ $order->order_number }}</strong><div class="small text-muted-c">{{ $order->placed_at?->format('d M Y, h:i A') }} · {{ $order->items_count }} item(s)</div></div>
       <span class="badge-c">{{ \App\Models\Order::STATUSES[$order->status] ?? ucfirst($order->status) }}</span>
-      <strong>{{ money($order->grand_total) }}</strong>
+      @if (! $order->awaitingPrice())<strong>{{ money($order->grand_total) }}</strong>
+      @elseif ($order->status === 'pending')<strong>Awaiting price</strong>@endif
       <span class="small">{{ ucfirst(str_replace('_', ' ', $order->payment_status)) }} <i class="bi bi-arrow-right"></i></span>
     </a>
   @empty

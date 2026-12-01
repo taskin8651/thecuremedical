@@ -10,6 +10,7 @@ use App\Models\InventoryTransaction;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ShippingZone;
+use App\Services\CustomerOrderService;
 use App\Services\InventoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,9 +19,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Orders are staff-entered and only available once the owner switches "Online ordering" on.
- * Prescription-only medicines can never be put on an order. Stock moves when an order is
- * confirmed (and is put back if it is cancelled), always through InventoryService.
+ * Staff-entered orders use the shop's inventory. Customer requests are priced when confirmed
+ * and fulfilled from outside stock. Prescription-only products are excluded from online orders.
  * Prices include GST, so tax is shown for information and is not added on top.
  */
 class OrderController extends Controller
@@ -201,8 +201,8 @@ class OrderController extends Controller
         return view('admin.orders.show', [
             'order' => $order,
             'next' => self::FLOW[$order->status] ?? [],
-            'deducted' => $this->deducted($order) > 0,
-            'outstanding' => PaymentController::outstanding($order),
+            'deducted' => ! $order->is_sourced && $this->deducted($order) > 0,
+            'outstanding' => $order->awaitingPrice() ? null : PaymentController::outstanding($order),
         ]);
     }
 
@@ -210,11 +210,12 @@ class OrderController extends Controller
     {
         $this->authorize('view', $order);
         abort_unless(feature('ordering'), 404);
+        abort_if($order->awaitingPrice(), 404);
 
         return view('admin.orders.invoice', ['order' => $order->load(['customer', 'items'])]);
     }
 
-    public function status(Request $request, Order $order, InventoryService $inventory)
+    public function status(Request $request, Order $order, InventoryService $inventory, CustomerOrderService $customerOrders)
     {
         $this->authorize('update', $order);
         abort_unless(feature('ordering'), 403);
@@ -224,17 +225,25 @@ class OrderController extends Controller
             'delivery_status' => ['nullable', Rule::in(array_keys(Order::DELIVERY_STATUSES))],
             'estimated_delivery' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'prices' => ['nullable', 'array'],
+            'prices.*' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999.99'],
+            'shipping_total' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999.99'],
         ]);
 
-        $from = $order->status;
         $to = $data['status'];
-        if ($to !== $from && ! in_array($to, self::FLOW[$from] ?? [], true)) {
-            return back()->with('error', 'An order cannot move from '.Order::STATUSES[$from].' to '.Order::STATUSES[$to].'.');
-        }
 
         try {
-            DB::transaction(function () use ($order, $data, $from, $to, $inventory) {
-                if ($to !== $from) {
+            $from = DB::transaction(function () use ($order, $data, $to, $inventory, $customerOrders) {
+                $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+                $from = $order->status;
+                if ($to !== $from && ! in_array($to, self::FLOW[$from] ?? [], true)) {
+                    throw ValidationException::withMessages(['status' => 'An order cannot move from '.Order::STATUSES[$from].' to '.Order::STATUSES[$to].'.']);
+                }
+                if ($order->awaitingPrice() && $to === 'confirmed') {
+                    $order->fill($customerOrders->price($order, $data['prices'] ?? [],
+                        isset($data['shipping_total']) ? (float) $data['shipping_total'] : null));
+                }
+                if (! $order->is_sourced && $to !== $from) {
                     if (in_array($to, ['confirmed', 'processing', 'shipped', 'delivered'], true) && $this->deducted($order) === 0) {
                         foreach ($order->items as $item) {
                             if ($item->product_id && $item->product && $item->product->track_inventory) {
@@ -242,7 +251,7 @@ class OrderController extends Controller
                             }
                         }
                     }
-                    if ($to === 'cancelled' && ($units = $this->deducted($order)) > 0) {
+                    if ($to === 'cancelled' && $this->deducted($order) > 0) {
                         foreach ($order->items as $item) {
                             if ($item->product_id && $item->product && $item->product->track_inventory) {
                                 $inventory->move($item->product, 'in', (int) $item->quantity, ['reason' => 'order_cancelled', 'reference' => $order->order_number, 'notes' => 'Order cancelled, stock returned']);
@@ -256,9 +265,11 @@ class OrderController extends Controller
                     'estimated_delivery' => $data['estimated_delivery'] ?? $order->estimated_delivery,
                     'notes' => $data['notes'] ?? $order->notes,
                 ])->save();
+
+                return $from;
             });
         } catch (ValidationException $e) {
-            return back()->with('error', collect($e->errors())->flatten()->first() ?? 'Stock could not be updated.');
+            return back()->withInput()->with('error', collect($e->errors())->flatten()->first() ?? 'The order could not be updated.');
         }
 
         if ($to !== $from) {
@@ -273,10 +284,17 @@ class OrderController extends Controller
         $this->authorize('delete', $order);
         abort_unless(feature('ordering'), 403);
 
-        if (! in_array($order->status, ['pending', 'cancelled'], true) || $order->payments()->exists()) {
+        $deleted = DB::transaction(function () use ($order) {
+            $record = Order::query()->lockForUpdate()->findOrFail($order->id);
+            if (! in_array($record->status, ['pending', 'cancelled'], true) || $record->payments()->exists()) {
+                return false;
+            }
+
+            return $record->delete();
+        });
+        if (! $deleted) {
             return back()->with('error', 'Only pending or cancelled orders without payments can be deleted. Cancel the order instead.');
         }
-        $order->delete();
 
         return redirect()->route('admin.orders.index')->with('success', 'Order deleted.');
     }

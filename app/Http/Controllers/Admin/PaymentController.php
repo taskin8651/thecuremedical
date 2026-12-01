@@ -112,7 +112,8 @@ class PaymentController extends CrudController
 
     protected function fields(?Model $model = null): array
     {
-        $orders = Order::query()->whereNotIn('status', ['cancelled', 'refunded'])->latest('id')->limit(500)->get()
+        $orders = Order::query()->whereNotIn('status', ['cancelled', 'refunded'])
+            ->where(fn ($query) => $query->where('is_sourced', false)->orWhereNotNull('priced_at'))->latest('id')->limit(500)->get()
             ->mapWithKeys(fn ($o) => [$o->id => $o->order_number.' · '.money($o->grand_total)])->all();
 
         return [
@@ -130,6 +131,9 @@ class PaymentController extends CrudController
     {
         abort_unless(feature('payments'), 403, 'Payment recording is disabled.');
         $order = Order::query()->findOrFail($request->input('order_id'));
+        if ($order->awaitingPrice()) {
+            return back()->withInput()->with('error', 'Confirm the order price before recording a payment.');
+        }
         if ((float) $request->input('amount') > self::outstanding($order) + 0.001) {
             return back()->withInput()->with('error', 'The amount is more than the balance due ('.money(self::outstanding($order)).') on this order.');
         }

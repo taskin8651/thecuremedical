@@ -5,7 +5,7 @@
   <div><h1>{{ $order->order_number }}</h1><p class="sub">Placed {{ ($order->placed_at ?? $order->created_at)->format('d M Y, h:i A') }}</p></div>
   <div class="page-actions">
     <a class="btn-c-outline" href="{{ route('admin.orders.index') }}"><i class="bi bi-arrow-left"></i> Back</a>
-    <a class="btn-c-outline" href="{{ route('admin.orders.invoice', $order->id) }}" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Invoice</a>
+    @unless ($order->awaitingPrice())<a class="btn-c-outline" href="{{ route('admin.orders.invoice', $order->id) }}" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Invoice</a>@endunless
     @can('delete', $order)@if (in_array($order->status, ['pending', 'cancelled'], true) && $order->payments->isEmpty())
       <form method="POST" action="{{ route('admin.orders.destroy', $order->id) }}" data-confirm="Delete this order?">@csrf @method('DELETE')<button class="btn-c-danger" type="submit"><i class="bi bi-trash3"></i> Delete</button></form>
     @endif @endcan
@@ -13,6 +13,43 @@
 </div>
 <div class="row g-3">
   <div class="col-lg-8">
+    @if ($order->awaitingPrice())
+    <div class="card-c mb-3"><div class="card-body-c">
+      <h2 class="section-title">{{ $order->status === 'pending' ? 'Awaiting price and availability' : 'Requested items' }}</h2>
+      @php($canPrice = $order->status === 'pending' && auth()->user()->can('update', $order))
+      @if ($canPrice)
+        <p>Check supplier availability and agree on the final price with the customer before confirming.</p>
+        <form method="POST" action="{{ route('admin.orders.status', $order->id, false) }}" data-once>
+          @csrf
+          <input type="hidden" name="status" value="confirmed">
+      @endif
+      <div class="table-wrap">
+        <table class="table-c">
+          <thead><tr><th>Item</th><th>Qty</th>@if ($canPrice)<th>Unit price (₹, incl. GST)</th>@endif</tr></thead>
+          <tbody>
+          @foreach ($order->items as $item)
+            <tr>
+              <td><strong>{{ $item->product_name }}</strong>@if ($item->sku)<div class="small text-muted">{{ $item->sku }}</div>@endif</td>
+              <td>{{ $item->quantity }}</td>
+              @if ($canPrice)
+                <td><input class="form-control" type="number" name="prices[{{ $item->id }}]" aria-label="Unit price for {{ $item->product_name }}" value="{{ old('prices.'.$item->id) }}" min="0.01" max="9999999.99" step="0.01" required></td>
+              @endif
+            </tr>
+          @endforeach
+          </tbody>
+        </table>
+      </div>
+      @if ($canPrice)
+          @if ($order->shipping_address !== 'Store pickup')
+            <label class="form-label mt-3" for="shipping_total">Delivery charge (₹)</label>
+            <input id="shipping_total" class="form-control" type="number" name="shipping_total" value="{{ old('shipping_total') }}" min="0" max="9999999.99" step="0.01"
+              @if (! $order->shippingZone?->is_active) required placeholder="Enter 0 for free delivery" @else placeholder="Use delivery area rate" @endif>
+          @endif
+          <button class="btn-c mt-3" type="submit"><i class="bi bi-check2"></i> Save prices and confirm</button>
+        </form>
+      @endif
+    </div></div>
+    @else
     <div class="card-c mb-3"><div class="table-wrap"><table class="table-c">
       <thead><tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Price</th><th class="text-end">Total</th></tr></thead>
       <tbody>@foreach ($order->items as $i)<tr><td><strong>{{ $i->product_name }}</strong>@if ($i->sku)<div class="small text-muted">{{ $i->sku }}</div>@endif</td><td class="text-end">{{ $i->quantity }}</td><td class="text-end">{{ money($i->unit_price) }}</td><td class="text-end">{{ money($i->line_total) }}</td></tr>@endforeach</tbody>
@@ -31,13 +68,14 @@
       @empty<div class="empty-state"><i class="bi bi-credit-card"></i>No payments recorded.</div>@endforelse
       <div class="p-3 small text-muted">Balance due (verified payments only): <strong>{{ money($outstanding) }}</strong></div>
     </div>
+    @endif
   </div>
 
   <div class="col-lg-4">
     <div class="card-c mb-3"><div class="card-body-c">
       <div class="section-title">Status</div>
       <p class="mb-2"><span class="pill pill-info">{{ \App\Models\Order::STATUSES[$order->status] ?? $order->status }}</span> <span class="pill {{ $order->payment_status === 'paid' ? 'pill-success' : 'pill-muted' }}">{{ \App\Models\Order::PAYMENT_STATUSES[$order->payment_status] ?? $order->payment_status }}</span></p>
-      <p class="small text-muted">Stock: {{ $deducted ? 'deducted for this order' : 'not yet deducted' }}</p>
+      <p class="small text-muted">{{ $order->is_sourced ? 'Supplier-fulfilled order' : ($deducted ? 'Stock deducted for this order' : 'Stock not yet deducted') }}</p>
       @can('update', $order)
       @if ($next || $order->status !== 'delivered')
       <form method="POST" action="{{ route('admin.orders.status', $order->id) }}" data-once>
@@ -45,7 +83,10 @@
         <label class="form-label" for="status">Move to</label>
         <select id="status" name="status" class="form-select mb-2">
           <option value="{{ $order->status }}">Keep as {{ \App\Models\Order::STATUSES[$order->status] ?? $order->status }}</option>
-          @foreach ($next as $s)<option value="{{ $s }}">{{ \App\Models\Order::STATUSES[$s] }}</option>@endforeach
+          @foreach ($next as $s)
+            @continue($s === 'confirmed' && $order->awaitingPrice())
+            <option value="{{ $s }}">{{ \App\Models\Order::STATUSES[$s] }}</option>
+          @endforeach
         </select>
         <label class="form-label" for="delivery_status">Delivery</label>
         <select id="delivery_status" name="delivery_status" class="form-select mb-2">@foreach (\App\Models\Order::DELIVERY_STATUSES as $k => $l)<option value="{{ $k }}" @selected($order->delivery_status === $k)>{{ $l }}</option>@endforeach</select>

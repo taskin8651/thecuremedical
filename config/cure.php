@@ -134,7 +134,7 @@ return [
         'settings' => [
             'general'  => ['General', ['business_name', 'tagline', 'contact_email', 'phone', 'whatsapp_number', 'address', 'maps_url', 'maps_embed_url', 'opening_hours', 'google_rating', 'google_reviews']],
             'social'   => ['Social', ['facebook_url', 'instagram_url', 'youtube_url']],
-            'website'  => ['Website', ['logo_header', 'logo_footer', 'favicon', 'primary_color', 'dark_color', 'announcement_enabled', 'announcement_text', 'announcement_link', 'footer_text', 'copyright_text', 'show_prices', 'show_availability']],
+            'website'  => ['Website', ['logo_header', 'logo_footer', 'favicon', 'primary_color', 'dark_color', 'announcement_enabled', 'announcement_text', 'announcement_link', 'footer_text', 'copyright_text']],
             'seo'      => ['SEO', ['meta_title', 'meta_description', 'meta_keywords', 'og_image', 'robots_index', 'robots_extra', 'sitemap_enabled']],
             'features' => ['Ordering & compliance', ['inventory_enabled', 'expiry_alert_days', 'ordering_enabled', 'payments_enabled', 'prescriptions_enabled', 'payment_methods']],
             'code'     => ['Custom code', ['header_scripts', 'footer_scripts', 'custom_css']],
@@ -187,8 +187,6 @@ return [
         'announcement_link'    => ['url', 'Announcement link', null, 'nullable|url|max:300'],
         'footer_text'          => ['textarea', 'Footer text', 'Your neighbourhood pharmacy in Bihar Sharif. Visit, call or message us for product enquiries and store assistance.', 'nullable|string|max:500'],
         'copyright_text'       => ['text', 'Copyright text', 'The Cure Medicall Hall. All rights reserved.', 'nullable|string|max:200'],
-        'show_prices'          => ['checkbox', 'Show prices on the public site', false, 'boolean', 'Keep off until the owner has confirmed prices.'],
-        'show_availability'    => ['checkbox', 'Show stock availability on the public site', false, 'boolean', 'When off, products show "Ask store".'],
 
         // seo
         'meta_title'       => ['text', 'Default meta title', 'The Cure Medicall Hall | Pharmacy in Bihar Sharif', 'nullable|string|max:70'],

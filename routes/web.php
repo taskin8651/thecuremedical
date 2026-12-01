@@ -26,6 +26,7 @@ Route::patch('/cart/items/{item}', [SiteCartController::class, 'update'])->where
 Route::delete('/cart/items/{item}', [SiteCartController::class, 'remove'])->whereNumber('item')->name('cart.items.destroy');
 Route::get('/checkout', [CheckoutController::class, 'create'])->middleware(['customer.auth', 'customer.verified'])->name('checkout.create');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware(['customer.auth', 'customer.verified', 'throttle:10,1'])->name('checkout.store');
+Route::post('/checkout/address-lookup', [CheckoutController::class, 'lookupAddress'])->middleware(['customer.auth', 'customer.verified', 'throttle:6,1'])->name('checkout.address.lookup');
 Route::get('/account/register', [CustomerAccountController::class, 'registerForm'])->name('customer.register');
 Route::post('/account/register', [CustomerAccountController::class, 'register'])->middleware('throttle:5,1')->name('customer.register.store');
 Route::get('/account/login', [CustomerAccountController::class, 'loginForm'])->name('customer.login');

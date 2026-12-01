@@ -31,17 +31,17 @@ class PublicSiteTest extends TestCase
         $this->get('/')->assertDontSee('id="faq"', false);
     }
 
-    public function test_prices_and_medical_details_stay_hidden_until_allowed(): void
+    public function test_catalogue_prices_stay_hidden_and_medical_details_require_verification(): void
     {
         $p = $this->product(['name' => 'Sample Tablet', 'slug' => 'sample-tablet', 'mrp' => 55, 'composition' => 'SECRET-COMPOSITION', 'is_verified' => false]);
         $this->get('/products/sample-tablet')->assertOk()->assertDontSee('55.00')->assertDontSee('SECRET-COMPOSITION')->assertSee('still being checked');
 
         Settings::set('show_prices', '1');
         Settings::flush();
-        $this->get('/products/sample-tablet')->assertSee('55.00');
+        $this->get('/products/sample-tablet')->assertDontSee('55.00');
 
         $p->forceFill(['is_verified' => true])->save();
-        $this->get('/products/sample-tablet')->assertSee('SECRET-COMPOSITION');
+        $this->get('/products/sample-tablet')->assertSee('SECRET-COMPOSITION')->assertDontSee('55.00');
     }
 
     public function test_inactive_products_are_not_public(): void

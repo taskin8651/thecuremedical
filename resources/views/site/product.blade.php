@@ -1,9 +1,7 @@
 @extends('site.layout')
 @php
   $verified = (bool) $product->is_verified;
-  $price = public_price($product);
   $cartUnavailable = public_cart_unavailable_reason($product);
-  [$availLabel, $availClass] = public_availability($product);
   $imgs = $product->getMedia('images');
   $first = $product->primaryImage();
   $facts = [
@@ -13,7 +11,7 @@
 @endphp
 @section('title', $product->name)
 @section('description', \Illuminate\Support\Str::limit(strip_tags((string) ($product->short_description ?: $product->description)), 155))
-@section('og_image', $first?->getUrl() ?: setting_url('og_image'))
+@section('og_image', $first?->getUrl() ?: (setting_url('og_image') ?? ''))
 @section('content')
 @include('site.partials.hero', ['crumbs' => ['Products' => route('site.products'), $product->name => null], 'heading' => $product->name, 'lead' => null])
 <section class="section-sm"><div class="container"><div class="row g-5">
@@ -47,12 +45,10 @@
       @if ($product->requires_prescription)<span class="badge-c badge-warn"><i class="bi bi-file-earmark-medical"></i> Prescription required</span>@endif
       @if ($verified)<span class="badge-c"><i class="bi bi-patch-check"></i> Details verified by the store</span>@endif
     </div>
-    @if ($price)<p class="fs-3 fw-bold mb-1">{{ $price['now'] }}@if ($price['mrp']) <s class="fs-6 text-muted">{{ $price['mrp'] }}</s>@endif</p><p class="small text-muted-c">Price includes GST. Please confirm with the store.</p>@endif
-    <p><span class="avail {{ $availClass }}">{{ $availLabel }}</span></p>
     @if ($product->short_description)<p class="lead" style="font-size:1.05rem">{{ $product->short_description }}</p>@endif
     <div class="d-flex flex-wrap gap-2 my-3">
       @if (! $cartUnavailable)
-        <form method="POST" action="{{ route('cart.items.store', $product->id) }}" class="d-flex gap-2">@csrf<label class="visually-hidden" for="productQuantity">Quantity</label><input id="productQuantity" class="form-control" type="number" name="quantity" value="1" min="1" max="{{ $product->track_inventory ? max(1, $product->stock_quantity) : 1000 }}" style="width:84px"><button class="btn-cure" type="submit"><i class="bi bi-bag-plus"></i> Add to cart</button></form>
+        <form method="POST" action="{{ route('cart.items.store', $product->id) }}" class="d-flex gap-2">@csrf<label class="visually-hidden" for="productQuantity">Quantity</label><input id="productQuantity" class="form-control" type="number" name="quantity" value="1" min="1" max="1000" style="width:84px"><button class="btn-cure" type="submit"><i class="bi bi-bag-plus"></i> Add to cart</button></form>
       @elseif (! $product->requires_prescription)
         <button class="btn-cure" type="button" disabled title="{{ $cartUnavailable }}"><i class="bi bi-bag-plus"></i> Add to cart</button>
       @endif

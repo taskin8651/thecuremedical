@@ -19,10 +19,9 @@
             <div class="flex-grow-1 min-w-0">
               <strong>{{ $product?->name ?? 'Product no longer available' }}</strong>
               @if ($product?->brand)<div class="small text-muted-c">{{ $product->brand->name }}</div>@endif
-              @if (! $product || ! $product->is_active || ! $product->is_verified || $product->requires_prescription)<div class="small text-danger">This item can no longer be ordered online. Remove it to continue.</div>@endif
-              @if ($showPrices && $product)<div class="small text-muted-c">{{ money($product->sale_price ?? $product->mrp) }} each</div>@endif
+              @if (! $product?->canBeRequested())<div class="small text-danger">This item can no longer be ordered online. Remove it to continue.</div>@endif
             </div>
-            @if ($product && $product->is_active && $product->is_verified && ! $product->requires_prescription)
+            @if ($product?->canBeRequested())
               <form method="POST" action="{{ route('cart.items.update', $item->id) }}" class="d-flex gap-2 align-items-center">@csrf @method('PATCH')<label class="visually-hidden" for="qty{{ $item->id }}">Quantity</label><input id="qty{{ $item->id }}" class="form-control form-control-sm" type="number" name="quantity" min="1" max="1000" value="{{ $item->quantity }}" style="width:78px"><button class="btn-cure-outline btn-sm-c" type="submit">Update</button></form>
             @else<span class="small">Qty: {{ $item->quantity }}</span>@endif
             <form method="POST" action="{{ route('cart.items.destroy', $item->id) }}">@csrf @method('DELETE')<button class="btn-icon text-danger" type="submit" aria-label="Remove {{ $product?->name ?? 'item' }}"><i class="bi bi-trash"></i></button></form>
@@ -32,7 +31,7 @@
       <aside class="col-lg-4"><div class="form-card">
         <h2 class="h5">Order summary</h2>
         <div class="d-flex justify-content-between"><span>Items</span><span>{{ $cart->items->sum('quantity') }}</span></div>
-        @if ($showPrices)<div class="d-flex justify-content-between mt-2"><strong>Subtotal</strong><strong>{{ money($cart->items->sum(fn ($item) => (($item->product?->sale_price ?? $item->product?->mrp) ?? 0) * $item->quantity)) }}</strong></div><p class="small text-muted-c mt-2">Delivery and eligible discounts are calculated at checkout. Prices include GST.</p>@else<p class="small text-muted-c mt-2">Prices are hidden. Contact the store for current prices.</p>@endif
+        <p class="small text-muted-c mt-2">The store will confirm availability and the final price after you submit your request.</p>
         @if ($canOrder)
           <a class="btn-cure w-100 mt-3 text-center" href="{{ route('checkout.create') }}">Continue to checkout</a>
         @else

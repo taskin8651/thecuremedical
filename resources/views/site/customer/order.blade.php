@@ -6,11 +6,15 @@
   @if (session('status'))<div class="notice info mb-3"><i class="bi bi-info-circle"></i><div>{{ session('status') }}</div></div>@endif
   <div class="row g-4">
     <div class="col-lg-8"><div class="form-card mb-3"><div class="d-flex flex-wrap justify-content-between gap-2"><h2 class="h5 mb-0">Items</h2><span class="badge-c">{{ \App\Models\Order::STATUSES[$order->status] ?? ucfirst($order->status) }}</span></div>
-      @foreach ($order->items as $item)<div class="d-flex justify-content-between gap-3 py-3 border-bottom"><span>{{ $item->product_name }} <span class="text-muted-c">× {{ $item->quantity }}</span></span><strong>{{ money($item->line_total) }}</strong></div>@endforeach
+      @foreach ($order->items as $item)<div class="d-flex justify-content-between gap-3 py-3 border-bottom"><span>{{ $item->product_name }} <span class="text-muted-c">× {{ $item->quantity }}</span></span>@unless ($order->awaitingPrice())<strong>{{ money($item->line_total) }}</strong>@endunless</div>@endforeach
+      @if ($order->awaitingPrice())
+        @if ($order->status === 'pending')<p class="text-muted-c mt-3 mb-0">Awaiting price and availability. The store will contact you before confirming.</p>@endif
+      @else
       <div class="d-flex justify-content-between mt-3"><span>Subtotal</span><span>{{ money($order->subtotal) }}</span></div>
       @if ($order->discount_total > 0)<div class="d-flex justify-content-between"><span>Discount</span><span>-{{ money($order->discount_total) }}</span></div>@endif
       <div class="d-flex justify-content-between"><span>Delivery</span><span>{{ money($order->shipping_total) }}</span></div>
       <div class="d-flex justify-content-between border-top mt-2 pt-2"><strong>Total</strong><strong>{{ money($order->grand_total) }}</strong></div>
+      @endif
     </div></div>
     <aside class="col-lg-4"><div class="form-card mb-3"><h2 class="h5">Fulfillment</h2><p class="mb-1"><strong>{{ $order->shipping_address === 'Store pickup' ? 'Store pickup' : 'Home delivery' }}</strong></p>@if ($order->shipping_address !== 'Store pickup')<p class="mb-1">{{ $order->shipping_name }}<br>{{ $order->shipping_phone }}<br>{{ $order->shipping_address }}<br>{{ $order->shipping_pincode }}</p>@if ($order->shippingZone)<p class="small text-muted-c">{{ $order->shippingZone->name }} @if ($order->shippingZone->estimated_days) · {{ $order->shippingZone->estimated_days }}@endif</p>@endif @endif
       <hr><h3 class="h6">Payment</h3><p class="mb-0">{{ $order->payment_method === 'cod' ? 'Cash on delivery' : 'Pay at store' }} · {{ ucfirst(str_replace('_', ' ', $order->payment_status)) }}</p>

@@ -17,9 +17,11 @@ Public website: `/`. Staff panel: `/login` and `/admin`. Customer account: `/acc
 - Visitors can keep a cart before signing in. It merges into the customer's cart after registration or login.
 - Customers can verify their email, manage contact/address details, reset their password, place orders, view order status, and cancel pending unpaid orders.
 - Checkout supports store pickup and configured delivery zones, eligible coupons, pay-at-store, and cash on delivery. No card details or online payment credentials are collected.
-- New orders remain pending until staff confirmation. Stock is deducted and restored through `InventoryService` when staff changes order status.
-- Products are orderable only after a pharmacist verifies them, only when they are not prescription-only, and only when a confirmed price is set. Prescription products remain enquiry/store-only.
-- Online ordering remains off by default. A Super Admin must enable it in Settings after confirming the store's licensing and delivery requirements. Checkout also requires public prices to be enabled.
+- Website orders arrive as pending requests. Staff check supplier availability, agree on pricing with the customer, and use **Save prices and confirm** in the order. Customer accounts show the confirmed total.
+- Website requests use supplier stock. Staff-entered inventory orders continue to deduct and restore stock through `InventoryService`.
+- Customers can request verified products. Prescription products remain enquiry/store-only.
+- Online ordering remains off by default. A Super Admin must enable it in Settings after confirming the store's licensing and delivery requirements.
+- Set `GEOAPIFY_API_KEY` in the server environment to enable checkout address autofill from the customer's optional GPS location. Customers can always enter the delivery address manually.
 - Customer email verification and password reset links use the configured `MAIL_*` settings. With `MAIL_MAILER=log`, messages are written to `storage/logs/laravel.log`.
 
 ## Admin features

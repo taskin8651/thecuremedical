@@ -84,6 +84,11 @@ class Product extends Model implements HasMedia
         return $this->track_inventory && $this->stock_quantity > 0 && $this->stock_quantity <= $this->min_quantity;
     }
 
+    public function canBeRequested(): bool
+    {
+        return ! $this->trashed() && $this->is_active && $this->is_verified && ! $this->requires_prescription;
+    }
+
     public function stockStatus(): string
     {
         if (! $this->track_inventory) {

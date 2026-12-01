@@ -25,7 +25,7 @@
           <td>{{ $o->customer?->name ?? $o->shipping_name ?? 'Guest' }}</td>
           <td><span class="pill {{ ['delivered' => 'pill-success', 'cancelled' => 'pill-danger', 'refunded' => 'pill-danger', 'pending' => 'pill-warning'][$o->status] ?? 'pill-info' }}">{{ \App\Models\Order::STATUSES[$o->status] ?? $o->status }}</span></td>
           <td><span class="pill {{ ['paid' => 'pill-success', 'unpaid' => 'pill-muted', 'failed' => 'pill-danger'][$o->payment_status] ?? 'pill-warning' }}">{{ \App\Models\Order::PAYMENT_STATUSES[$o->payment_status] ?? $o->payment_status }}</span></td>
-          <td class="text-end">{{ money($o->grand_total) }}</td>
+          <td class="text-end">{{ $o->awaitingPrice() ? ($o->status === 'pending' ? 'Awaiting price' : 'Unpriced') : money($o->grand_total) }}</td>
           <td><div class="row-actions"><a class="btn-c-outline btn-sm-c" href="{{ route('admin.orders.show', $o->id) }}" title="View"><i class="bi bi-eye"></i></a></div></td>
         </tr>
       @empty

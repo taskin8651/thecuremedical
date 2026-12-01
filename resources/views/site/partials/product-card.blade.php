@@ -1,7 +1,5 @@
 @php
   $img = $p->imageUrl('thumb');
-  $price = public_price($p);
-  [$availLabel, $availClass] = public_availability($p);
   $cartUnavailable = public_cart_unavailable_reason($p);
 @endphp
 <article class="p-card">
@@ -16,10 +14,6 @@
       @if ($p->requires_prescription)<span class="badge-c badge-warn"><i class="bi bi-file-earmark-medical"></i> Prescription required</span>@endif
     </div>
     <div class="p-foot">
-      <span>
-        @if ($price)<strong>{{ $price['now'] }}</strong>@if ($price['mrp']) <s class="small text-muted">{{ $price['mrp'] }}</s>@endif<br>@endif
-        <span class="avail {{ $availClass }}">{{ $availLabel }}</span>
-      </span>
       @if (! $cartUnavailable)
         <form method="POST" action="{{ route('cart.items.store', $p->id) }}">@csrf<input type="hidden" name="quantity" value="1"><button class="btn-cure btn-sm-c" type="submit"><i class="bi bi-bag-plus"></i> Add to cart</button></form>
       @elseif (! $p->requires_prescription)

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Cart;
-use App\Models\CartItem;
 use App\Models\Customer;
 use App\Models\Product;
 use Illuminate\Http\Request;
@@ -67,45 +66,52 @@ class CartService
 
     public function add(Request $request, Product $product, int $quantity): Cart
     {
-        $this->assertOrderable($product, $quantity);
+        $this->assertRequestable($product, $quantity);
         $cart = $this->current($request);
-        $item = CartItem::query()->where('cart_id', $cart->id)->where('product_id', $product->id)->first();
-        $next = ($item?->quantity ?? 0) + $quantity;
-        $this->assertOrderable($product, $next);
 
-        if ($item) {
-            $item->update(['quantity' => $next, 'unit_price' => $product->sale_price ?? $product->mrp]);
-        } else {
-            $cart->items()->create([
-                'product_id' => $product->id,
-                'quantity' => $quantity,
-                'unit_price' => $product->sale_price ?? $product->mrp,
-            ]);
-        }
+        return DB::transaction(function () use ($cart, $product, $quantity) {
+            $cart = $this->lockActiveCart($cart);
+            $item = $cart->items()->where('product_id', $product->id)->first();
+            $next = ($item?->quantity ?? 0) + $quantity;
+            $this->assertRequestable($product, $next);
+            $cart->items()->updateOrCreate(
+                ['product_id' => $product->id],
+                ['quantity' => $next, 'unit_price' => null]
+            );
 
-        return $cart->fresh(['items.product']);
+            return $cart->load('items.product');
+        });
     }
 
-    public function update(Cart $cart, CartItem $item, int $quantity): void
+    public function update(Cart $cart, int $itemId, int $quantity): void
     {
-        abort_unless($item->cart_id === $cart->id, 404);
-        $this->assertOrderable($item->product, $quantity);
-        $item->update(['quantity' => $quantity, 'unit_price' => $item->product->sale_price ?? $item->product->mrp]);
+        DB::transaction(function () use ($cart, $itemId, $quantity) {
+            $item = $this->lockActiveCart($cart)->items()->findOrFail($itemId);
+            $this->assertRequestable($item->product, $quantity);
+            $item->update(['quantity' => $quantity, 'unit_price' => null]);
+        });
     }
 
-    public function assertOrderable(?Product $product, int $quantity): void
+    public function remove(Cart $cart, int $itemId): void
     {
-        if (! $product || ! $product->is_active || ! $product->is_verified || $product->requires_prescription) {
+        DB::transaction(fn () => $this->lockActiveCart($cart)->items()->findOrFail($itemId)->delete());
+    }
+
+    private function lockActiveCart(Cart $cart): Cart
+    {
+        $locked = Cart::query()->lockForUpdate()->findOrFail($cart->id);
+        abort_unless($locked->status === 'active', 409, 'This cart has changed. Please review your cart again.');
+
+        return $locked;
+    }
+
+    public function assertRequestable(?Product $product, int $quantity): void
+    {
+        if (! $product?->canBeRequested()) {
             throw ValidationException::withMessages(['product' => 'This product is not available for online orders. Please contact the pharmacist.']);
-        }
-        if (($product->sale_price ?? $product->mrp) === null) {
-            throw ValidationException::withMessages(['product' => 'This product has no confirmed price. Please contact the store.']);
         }
         if ($quantity < 1 || $quantity > 1000) {
             throw ValidationException::withMessages(['quantity' => 'Choose a quantity between 1 and 1000.']);
-        }
-        if ($product->track_inventory && $quantity > $product->stock_quantity) {
-            throw ValidationException::withMessages(['quantity' => "Only {$product->stock_quantity} unit(s) of {$product->name} are currently available."]);
         }
     }
 
@@ -113,23 +119,20 @@ class CartService
     {
         foreach ($source->items()->with('product')->get() as $item) {
             $product = $item->product;
-            if (! $product || ! $product->is_active || ! $product->is_verified || $product->requires_prescription) {
+            if (! $product?->canBeRequested()) {
                 continue;
             }
 
             $current = $target->items()->where('product_id', $item->product_id)->first();
             $quantity = ($current?->quantity ?? 0) + $item->quantity;
             $quantity = min($quantity, 1000);
-            if ($product->track_inventory) {
-                $quantity = min($quantity, (int) $product->stock_quantity);
-            }
             if ($quantity < 1) {
                 continue;
             }
 
             $target->items()->updateOrCreate(
                 ['product_id' => $item->product_id],
-                ['quantity' => $quantity, 'unit_price' => $product->sale_price ?? $product->mrp]
+                ['quantity' => $quantity, 'unit_price' => null]
             );
         }
     }

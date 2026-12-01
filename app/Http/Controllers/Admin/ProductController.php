@@ -165,7 +165,7 @@ class ProductController extends CrudController
 
             ['name' => 'hsn_code', 'label' => 'HSN code', 'group' => 'Pricing & tax', 'col' => 4, 'rules' => 'nullable|string|max:20'],
             ['name' => 'gst_rate', 'label' => 'GST rate (%)', 'type' => 'money', 'col' => 4, 'rules' => 'nullable|numeric|min:0|max:100'],
-            ['name' => 'mrp', 'label' => 'MRP', 'type' => 'money', 'col' => 4, 'rules' => 'required|numeric|min:0.01|max:10000000'],
+            ['name' => 'mrp', 'label' => 'MRP', 'type' => 'money', 'col' => 4, 'rules' => 'nullable|numeric|min:0.01|max:10000000'],
             ['name' => 'sale_price', 'type' => 'money', 'col' => 4, 'rules' => 'nullable|numeric|min:0|max:10000000'],
             ['name' => 'ptr', 'label' => 'PTR', 'type' => 'money', 'col' => 4, 'rules' => 'nullable|numeric|min:0|max:10000000'],
             ['name' => 'pts', 'label' => 'PTS', 'type' => 'money', 'col' => 4, 'rules' => 'nullable|numeric|min:0|max:10000000'],

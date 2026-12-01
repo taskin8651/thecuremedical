@@ -13,7 +13,7 @@
   <div class="container-fluid px-lg-4">
     <div class="hero-slider" id="heroSlider" aria-roledescription="carousel" aria-label="Featured products">
       @foreach ($heroProducts as $i => $p)
-        @php $slideImg = $p->imageUrl(); $slidePrice = public_price($p); $slideTone = [0 => '', 1 => 'slide-two', 2 => 'slide-three'][$i % 3]; @endphp
+        @php $slideImg = $p->imageUrl(); $slideTone = [0 => '', 1 => 'slide-two', 2 => 'slide-three'][$i % 3]; @endphp
         <article class="hero-slide {{ $i === 0 ? 'active' : '' }} {{ $slideTone }}" aria-roledescription="slide" aria-label="{{ $i + 1 }} of {{ $heroProducts->count() }}">
           <div class="hero-content">
             <span class="hero-tag"><i class="bi bi-heart-pulse-fill"></i>{{ setting('hero_eyebrow') ?: 'FEATURED FOR YOUR WELLBEING' }}</span>
@@ -21,7 +21,6 @@
             <h1>{{ $p->name }}</h1>
             @if ($p->brand)<strong class="hero-product-brand">{{ $p->brand->name }}</strong>@endif
             <p>{{ $p->short_description ? \Illuminate\Support\Str::limit(strip_tags($p->short_description), 150) : (setting('hero_subtitle') ?: 'Discover trusted healthcare essentials selected for your everyday wellbeing.') }}</p>
-            @if ($slidePrice)<p class="hero-slide-price"><strong>{{ $slidePrice['now'] }}</strong>@if ($slidePrice['mrp']) <s>{{ $slidePrice['mrp'] }}</s>@endif</p>@endif
             <div class="hero-buttons"><a href="{{ route('site.product', $p->slug) }}" class="btn-primary-custom">Explore Product <i class="bi bi-arrow-right ms-2"></i></a><a href="{{ route('site.products') }}" class="btn-outline-custom">Browse All</a></div>
           </div>
           <a class="hero-image" href="{{ route('site.product', $p->slug) }}" aria-label="View {{ $p->name }}"><span class="image-circle"></span>@if ($slideImg)<img src="{{ $slideImg }}" alt="{{ $p->name }}" @if ($i > 0) loading="lazy" @endif>@else<i class="bi bi-capsule hero-product-placeholder" aria-hidden="true"></i>@endif</a>

@@ -9,8 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Public catalogue. Medical details are only shown for products a pharmacist has verified,
- * prices only when "Show prices" is on, and stock only when "Show availability" is on.
+ * Public catalogue. Medical details only appear after verification.
  */
 class CatalogueController extends Controller
 {

@@ -123,12 +123,12 @@ class ReportController extends Controller
             $query->where(fn ($w) => $w->where('order_number', 'like', "%$q%")->orWhere('shipping_name', 'like', "%$q%")->orWhere('shipping_phone', 'like', "%$q%"));
         }
         $all = $query->get();
-        $live = $all->whereNotIn('status', ['cancelled', 'refunded']);
+        $live = $all->whereNotIn('status', ['cancelled', 'refunded'])->reject(fn (Order $order) => $order->awaitingPrice());
 
         return [
             'cards' => [['Orders', number_format($all->count())], ['Cancelled', number_format($all->where('status', 'cancelled')->count())], ['Order value (not revenue)', money($live->sum('grand_total'))], ['Average order', money($live->count() ? $live->avg('grand_total') : 0)]],
             'headings' => ['Order', 'Date', 'Customer', 'Status', 'Payment', 'Items', 'Total'],
-            'rows' => $all->map(fn ($o) => [$o->order_number, $o->created_at->format('d M Y'), $o->customer?->name ?? $o->shipping_name, Order::STATUSES[$o->status] ?? $o->status, Order::PAYMENT_STATUSES[$o->payment_status] ?? $o->payment_status, $o->items_count, number_format($o->grand_total, 2)]),
+            'rows' => $all->map(fn ($o) => [$o->order_number, $o->created_at->format('d M Y'), $o->customer?->name ?? $o->shipping_name, Order::STATUSES[$o->status] ?? $o->status, Order::PAYMENT_STATUSES[$o->payment_status] ?? $o->payment_status, $o->items_count, $o->awaitingPrice() ? 'Unpriced' : number_format($o->grand_total, 2)]),
         ];
     }
 

@@ -196,12 +196,14 @@ class CustomerAccountController extends Controller
 
     public function cancelOrder(Request $request, string $order)
     {
-        $order = Order::query()->where('customer_id', $request->user('customer')->id)
-            ->where('order_number', $order)->firstOrFail();
-        abort_unless($order->status === 'pending' && $order->payments()->doesntExist(), 403, 'This order can no longer be cancelled online. Contact the store for help.');
-        $order->update(['status' => 'cancelled', 'notes' => trim(($order->notes ? $order->notes."\n" : '').'Cancelled by customer on '.now()->toDateTimeString())]);
+        DB::transaction(function () use ($request, $order) {
+            $record = Order::query()->where('customer_id', $request->user('customer')->id)
+                ->where('order_number', $order)->lockForUpdate()->firstOrFail();
+            abort_unless($record->status === 'pending' && $record->payments()->doesntExist(), 403, 'This order can no longer be cancelled online. Contact the store for help.');
+            $record->update(['status' => 'cancelled', 'notes' => trim(($record->notes ? $record->notes."\n" : '').'Cancelled by customer on '.now()->toDateTimeString())]);
+        });
 
-        return redirect()->route('customer.orders.show', $order->order_number)->with('status', 'Your pending order has been cancelled.');
+        return redirect()->route('customer.orders.show', $order)->with('status', 'Your pending order has been cancelled.');
     }
 
     public function forgotForm()

@@ -17,11 +17,17 @@ class Order extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['placed_at' => 'datetime', 'estimated_delivery' => 'date', 'grand_total' => 'float', 'subtotal' => 'float', 'discount_total' => 'float', 'shipping_total' => 'float', 'tax_total' => 'float'];
+    protected $casts = ['placed_at' => 'datetime', 'estimated_delivery' => 'date', 'grand_total' => 'float', 'subtotal' => 'float', 'discount_total' => 'float', 'shipping_total' => 'float', 'tax_total' => 'float',
+        'is_sourced' => 'boolean', 'priced_at' => 'datetime', 'shipping_latitude' => 'decimal:7', 'shipping_longitude' => 'decimal:7'];
+
+    public function awaitingPrice(): bool
+    {
+        return $this->is_sourced && $this->priced_at === null;
+    }
 
     protected static function booted(): void
     {
-        static::created(fn (Order $o) => Notifier::toPermission('orders.view', 'New order', $o->order_number, route('admin.orders.show', $o->id), 'bi-receipt'));
+        static::created(fn (Order $o) => Notifier::toPermission('orders.view', $o->is_sourced ? 'New order request' : 'New order', $o->order_number, route('admin.orders.show', $o->id), 'bi-receipt'));
     }
 
     public function customer()
