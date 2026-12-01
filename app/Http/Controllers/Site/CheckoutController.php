@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ShippingZone;
 use App\Services\CartService;
 use App\Services\CustomerOrderService;
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -58,7 +60,15 @@ class CheckoutController extends Controller
         ];
         try {
             $response = $this->reverseGeocode($query, 8);
-        } catch (ConnectionException) {
+        } catch (ConnectionException $exception) {
+            $transport = $exception->getPrevious();
+            // The original error message may include the API key and customer coordinates.
+            $errno = $transport instanceof ConnectException ? ($transport->getHandlerContext()['errno'] ?? null) : null;
+            Log::warning('Checkout address lookup connection failed.', [
+                'provider' => 'geoapify',
+                'curl_errno' => is_int($errno) ? $errno : null,
+            ]);
+
             return response()->json(['message' => 'The store could not reach the address lookup service. Please try again.'], 503);
         }
 
@@ -102,7 +112,7 @@ class CheckoutController extends Controller
 
     private function reverseGeocode(array $query, int $timeout): Response
     {
-        return Http::acceptJson()->connectTimeout(3)->timeout($timeout)
+        return Http::acceptJson()->connectTimeout(min(5, $timeout))->timeout($timeout)
             ->get('https://api.geoapify.com/v1/geocode/reverse', $query);
     }
 
