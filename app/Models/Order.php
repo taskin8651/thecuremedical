@@ -25,6 +25,46 @@ class Order extends Model
         return $this->is_sourced && $this->priced_at === null;
     }
 
+    public function isStorePickup(): bool
+    {
+        return $this->shipping_address === 'Store pickup';
+    }
+
+    public function customerProgress(): array
+    {
+        $pickup = $this->isStorePickup();
+        $steps = ['Order placed', 'Confirmed', 'Preparing', $pickup ? 'Ready for pickup' : 'On the way', $pickup ? 'Collected' : 'Delivered'];
+        $stage = match (true) {
+            in_array($this->status, ['cancelled', 'refunded'], true) => null,
+            $this->status === 'pending' => 0,
+            $this->status === 'delivered' || $this->delivery_status === 'delivered' => 4,
+            $this->status === 'shipped' || ($pickup ? $this->delivery_status === 'packed' : $this->delivery_status === 'out_for_delivery') => 3,
+            $this->status === 'processing' || $this->delivery_status === 'packed' => 2,
+            default => 1,
+        };
+        $deliveryFailed = ! $pickup && $this->delivery_status === 'failed' && in_array($stage, [1, 2, 3], true);
+        $label = match (true) {
+            $stage === null => self::STATUSES[$this->status],
+            $deliveryFailed => 'Delivery attempt failed',
+            $stage === 0 && $this->awaitingPrice() => 'Awaiting price and availability',
+            ! $pickup && $stage === 3 && $this->delivery_status === 'out_for_delivery' => 'Out for delivery',
+            default => $steps[$stage],
+        };
+        $description = match (true) {
+            $deliveryFailed => 'Delivery could not be completed. Contact the store to arrange the next attempt.',
+            $this->status === 'cancelled' => 'This order was cancelled.',
+            $this->status === 'refunded' => 'This order was refunded.',
+            $stage === 0 && $this->awaitingPrice() => 'The store will contact you about availability and the final price before confirming.',
+            $stage === 0 => 'The store will review your request before confirming.',
+            $stage === 1 => 'The store confirmed your order and will prepare your items.',
+            $stage === 2 => $pickup ? 'The store is preparing your items for pickup.' : 'The store is getting your items ready to dispatch.',
+            $stage === 3 => $pickup ? 'Your items are ready to collect from the store.' : 'Your order is on its way to the delivery address.',
+            default => $pickup ? 'Your order has been collected.' : 'Your order has been delivered.',
+        };
+
+        return ['steps' => $steps, 'stage' => $stage, 'label' => $label, 'description' => $description, 'deliveryFailed' => $deliveryFailed];
+    }
+
     protected static function booted(): void
     {
         static::created(fn (Order $o) => Notifier::toPermission('orders.view', $o->is_sourced ? 'New order request' : 'New order', $o->order_number, route('admin.orders.show', $o->id), 'bi-receipt'));

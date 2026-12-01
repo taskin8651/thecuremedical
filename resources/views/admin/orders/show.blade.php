@@ -1,5 +1,15 @@
 @extends('admin.layouts.app')
 @section('title', $order->order_number)
+@php
+  $deliveryAddress = $order->isStorePickup() ? '' : implode(', ', array_filter([$order->shipping_address, $order->shipping_pincode], fn ($value) => filled($value)));
+  $hasDeliveryPin = ! $order->isStorePickup() && $order->shipping_latitude !== null && $order->shipping_longitude !== null;
+  $destination = $hasDeliveryPin ? $order->shipping_latitude.','.$order->shipping_longitude : $deliveryAddress;
+@endphp
+@if ($hasDeliveryPin)
+  @push('head')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  @endpush
+@endif
 @section('content')
 <div class="page-head">
   <div><h1>{{ $order->order_number }}</h1><p class="sub">Placed {{ ($order->placed_at ?? $order->created_at)->format('d M Y, h:i A') }}</p></div>
@@ -109,7 +119,32 @@
         <dt>Address</dt><dd>{!! nl2br(e($order->shipping_address ?: '-')) !!}{{ $order->shipping_pincode ? ' - '.$order->shipping_pincode : '' }}</dd>
         <dt>Delivery</dt><dd>{{ \App\Models\Order::DELIVERY_STATUSES[$order->delivery_status] ?? $order->delivery_status }}</dd>
       </dl>
+      @if ($destination !== '')
+        <div class="d-flex flex-wrap gap-2">
+          @if ($deliveryAddress !== '')
+            <button type="button" id="copy-delivery-address" class="btn-c-outline btn-sm-c" data-address="{{ $deliveryAddress }}" hidden><i class="bi bi-copy"></i> Copy address</button>
+          @endif
+          <a class="btn-c-outline btn-sm-c" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ rawurlencode($destination) }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-sign-turn-right"></i> Get directions</a>
+        </div>
+        <p id="copy-delivery-status" class="small text-muted mb-0" role="status"></p>
+      @endif
+      @if ($hasDeliveryPin)
+        <div class="section-title mt-4">Delivery map</div>
+        <div id="delivery-map" class="border rounded overflow-hidden" style="height: 260px; isolation: isolate" aria-label="Map showing the saved delivery pin"
+          data-latitude="{{ $order->shipping_latitude }}" data-longitude="{{ $order->shipping_longitude }}" hidden></div>
+        <p id="delivery-map-status" class="small text-muted mb-0" role="status" hidden>Map preview unavailable. Use Get directions to open the saved pin.</p>
+        <noscript><p class="small text-muted mb-0">Use Get directions to open the saved delivery pin.</p></noscript>
+      @endif
     </div></div>
   </div>
 </div>
 @endsection
+
+@if ($destination !== '')
+  @push('scripts')
+    @if ($hasDeliveryPin)
+      <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+    @endif
+    <script src="{{ asset('admin/js/order-delivery.js') }}?v={{ filemtime(public_path('admin/js/order-delivery.js')) }}"></script>
+  @endpush
+@endif

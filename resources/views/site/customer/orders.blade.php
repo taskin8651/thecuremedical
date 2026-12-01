@@ -8,10 +8,10 @@
   @forelse ($orders as $order)
     <a class="form-card d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 text-reset text-decoration-none" href="{{ route('customer.orders.show', $order->order_number) }}">
       <div><strong>{{ $order->order_number }}</strong><div class="small text-muted-c">{{ $order->placed_at?->format('d M Y, h:i A') }} · {{ $order->items_count }} item(s)</div></div>
-      <span class="badge-c">{{ \App\Models\Order::STATUSES[$order->status] ?? ucfirst($order->status) }}</span>
+      <span class="badge-c">{{ $order->customerProgress()['label'] }}</span>
       @if (! $order->awaitingPrice())<strong>{{ money($order->grand_total) }}</strong>
       @elseif ($order->status === 'pending')<strong>Awaiting price</strong>@endif
-      <span class="small">{{ ucfirst(str_replace('_', ' ', $order->payment_status)) }} <i class="bi bi-arrow-right"></i></span>
+      <span class="small">{{ \App\Models\Order::PAYMENT_STATUSES[$order->payment_status] ?? $order->payment_status }} <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
     </a>
   @empty
     <div class="form-card text-center py-5"><i class="bi bi-receipt fs-1 text-muted-c"></i><h2 class="h5 mt-2">No orders yet</h2><p class="text-muted-c">Orders you place with this account will appear here.</p><a class="btn-cure" href="{{ route('site.products') }}">Browse products</a></div>

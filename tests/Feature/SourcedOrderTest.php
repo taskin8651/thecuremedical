@@ -49,13 +49,17 @@ class SourcedOrderTest extends TestCase
         $this->assertSame('Main Road, Bihar Sharif', $order->shipping_address);
         $this->assertSame('checked_out', $cart->fresh()->status);
         $this->get(route('customer.orders.show', $order->order_number))
-            ->assertOk()->assertSee('Awaiting price and availability')->assertDontSee(money(0));
+            ->assertOk()->assertSee('Awaiting price and availability')->assertDontSee(money(0))
+            ->assertSee('role="progressbar"', false)->assertSee('aria-valuenow="1"', false)
+            ->assertDontSee('25.1987654')->assertDontSee('85.5123456');
 
         $this->actingAs($manager);
         $edit = route('admin.orders.show', $order->id);
         $status = route('admin.orders.status', $order->id);
         $this->get($edit)->assertOk()->assertSee('Save prices and confirm')->assertDontSee('Invoice')
-            ->assertDontSee('25.1987654')->assertDontSee('85.5123456')->assertDontSee('Open in Google Maps');
+            ->assertSee('Delivery map')->assertSee('data-latitude="25.1987654"', false)
+            ->assertSee('data-longitude="85.5123456"', false)->assertSee('destination=25.1987654%2C85.5123456')
+            ->assertSee('Copy address')->assertSee('leaflet@1.9.4/dist/leaflet.js');
         $this->get(route('admin.orders.invoice', $order->id))->assertNotFound();
         $this->post(route('admin.payments.store'), [
             'order_id' => $order->id, 'method' => 'Cash', 'amount' => 15, 'paid_at' => now()->subMinute()->format('Y-m-d\TH:i'),
@@ -98,6 +102,35 @@ class SourcedOrderTest extends TestCase
         $this->assertDatabaseCount('cart_items', 0);
     }
 
+    public function test_customer_tracking_shows_delivery_pickup_and_terminal_statuses(): void
+    {
+        $customer = Customer::query()->create([
+            'name' => 'Tracking Customer', 'email' => 'tracking@example.test', 'email_verified_at' => now(),
+            'password' => bcrypt('secret'), 'status' => 'active',
+        ]);
+        $this->actingAs($customer, 'customer');
+        $order = Order::create([
+            'customer_id' => $customer->id, 'order_number' => 'ORD-TRACKING', 'status' => 'shipped',
+            'shipping_address' => 'Main Road', 'delivery_status' => 'out_for_delivery',
+            'estimated_delivery' => '2026-12-08', 'payment_method' => 'cod',
+        ]);
+        $url = route('customer.orders.show', $order->order_number);
+        $this->get($url)->assertOk()->assertSee('Out for delivery')->assertSee('aria-valuenow="4"', false)
+            ->assertSee('Estimated delivery')->assertSee('08 Dec 2026')->assertSee('Main Road')->assertSee('Cash on delivery');
+        $this->get(route('customer.orders.index'))->assertOk()->assertSee('Out for delivery');
+
+        $order->update(['delivery_status' => 'failed']);
+        $this->get($url)->assertOk()->assertSee('Delivery attempt failed')->assertDontSee('aria-valuenow="5"', false);
+
+        $order->update(['shipping_address' => 'Store pickup', 'status' => 'processing', 'delivery_status' => 'packed']);
+        $this->get($url)->assertOk()->assertSee('Ready for pickup')->assertSee('Estimated pickup')->assertDontSee('Out for delivery');
+        $order->update(['status' => 'delivered', 'delivery_status' => 'delivered']);
+        $this->get($url)->assertOk()->assertSee('Your order has been collected.')->assertSee('aria-valuenow="5"', false);
+
+        $order->update(['status' => 'cancelled']);
+        $this->get($url)->assertOk()->assertSee('This order was cancelled.')->assertDontSee('role="progressbar"', false);
+    }
+
     public function test_checkout_accepts_manual_delivery_address_and_only_keeps_valid_coordinate_pairs_for_delivery(): void
     {
         $this->enable('ordering');
@@ -133,6 +166,13 @@ class SourcedOrderTest extends TestCase
             'shipping_latitude' => '25.2', 'shipping_longitude' => '85.5',
         ] + $details)->assertSessionHasNoErrors();
         $this->assertDatabaseHas('orders', ['shipping_address' => 'Store pickup', 'shipping_latitude' => null, 'shipping_longitude' => null]);
+
+        $this->actingAs($this->staff('Manager'));
+        $deliveryOrder = Order::where('shipping_address', 'House 12, Main Road, Bihar Sharif')->firstOrFail();
+        $this->get(route('admin.orders.show', $deliveryOrder->id))->assertOk()->assertDontSee('id="delivery-map"', false)
+            ->assertSee('destination=House%2012%2C%20Main%20Road%2C%20Bihar%20Sharif%2C%20803101')->assertSee('Copy address');
+        $pickupOrder = Order::where('shipping_address', 'Store pickup')->firstOrFail();
+        $this->get(route('admin.orders.show', $pickupOrder->id))->assertOk()->assertDontSee('Get directions')->assertDontSee('Copy address');
     }
 
     public function test_checkout_requires_an_explicit_choice_and_allows_delivery_requests_without_configured_areas(): void

@@ -188,7 +188,7 @@ class CustomerAccountController extends Controller
 
     public function order(Request $request, string $order)
     {
-        $order = Order::query()->with(['items.product', 'shippingZone'])
+        $order = Order::query()->with(['items.product.media', 'shippingZone'])->withExists('payments')
             ->where('customer_id', $request->user('customer')->id)->where('order_number', $order)->firstOrFail();
 
         return view('site.customer.order', ['order' => $order]);
