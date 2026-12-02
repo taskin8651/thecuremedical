@@ -47,6 +47,9 @@
     @endif
   @elseif ($og)<meta property="og:image" content="{{ $og }}">@endif
   <link rel="icon" href="{{ $fav }}">
+  <link rel="manifest" href="{{ asset('app.webmanifest') }}">
+  <meta name="theme-color" content="{{ $primary }}">
+  <link rel="apple-touch-icon" href="{{ asset('assets/icons/app-192.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -96,6 +99,7 @@
     @foreach ($nav as [$r, $l, $ic])<a class="m-link {{ request()->routeIs($r) ? 'active' : '' }}" href="{{ route($r) }}"><i class="bi {{ $ic }}"></i>{{ $l }}</a>@endforeach
     <hr>
     <a class="m-link" href="{{ route('cart.index') }}"><i class="bi bi-bag"></i>Cart ({{ $cartCount }})</a>
+    <button class="m-link border-0 bg-transparent w-100 text-start" type="button" data-open-storefront-app hidden><i class="bi bi-phone"></i>App settings</button>
     @if (auth()->guard('customer')->check())<a class="m-link" href="{{ route('customer.profile') }}"><i class="bi bi-person-circle"></i>My account</a><a class="m-link" href="{{ route('customer.orders.index') }}"><i class="bi bi-receipt"></i>My orders</a>@else<a class="m-link" href="{{ route('customer.login') }}"><i class="bi bi-person-circle"></i>Customer sign in</a><a class="m-link" href="{{ route('customer.register') }}"><i class="bi bi-person-plus"></i>Create account</a>@endif
     <hr>
     <a class="btn-cure w-100 mb-2" href="tel:{{ $tel }}"><i class="bi bi-telephone"></i> Call Now</a>
@@ -125,6 +129,7 @@
         @if ($footLogo)<img class="brand-logo" src="{{ $footLogo }}" alt="{{ $biz }}">@else<span class="brand-mark"><i class="bi bi-plus-lg"></i></span><span class="brand-text"><strong>{{ \Illuminate\Support\Str::before($biz, ' Medicall') }}</strong><span>{{ str_contains($biz, 'Medicall') ? 'Medicall Hall' : setting('tagline') }}</span></span>@endif
       </a>
       <p>{{ setting('footer_text') }}</p>
+      <button class="btn-cure btn-sm-c mb-3" type="button" data-open-storefront-app hidden><i class="bi bi-phone" aria-hidden="true"></i> App settings</button>
       <div class="social" aria-label="Contact shortcuts">
         <a href="tel:{{ $tel }}" aria-label="Call"><i class="bi bi-telephone"></i></a>
         @if (setting('whatsapp_number'))<a href="{{ \App\Support\Settings::whatsapp() }}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>@endif
@@ -162,6 +167,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ asset('assets/js/site.js') }}?v={{ $scriptVersion }}"></script>
+@include('site.partials.storefront-app')
+<script src="{{ asset('assets/js/storefront-app.js') }}?v={{ filemtime(public_path('assets/js/storefront-app.js')) }}" defer></script>
 @stack('scripts')
 @if (setting('footer_scripts')){!! setting('footer_scripts') !!}@endif
 </body>
