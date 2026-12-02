@@ -10,18 +10,24 @@
 
 /* Navbar */
 .site-nav { position: sticky; top: 0; z-index: 1030; background: rgba(247, 250, 247, .92); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
-.site-nav .container { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1.25rem; min-height: var(--nav-h); }
+.site-nav > .container { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1rem; min-height: var(--nav-h); }
 .brand { display: flex; align-items: center; gap: .7rem; color: var(--text); flex: none; }
 .brand:hover { color: var(--text); }
 .brand-mark { width: 44px; height: 44px; border-radius: 14px; background: var(--primary); display: grid; place-items: center; color: #fff; font-size: 1.4rem; box-shadow: 0 6px 16px rgba(13, 107, 75, .3); }
 .brand-text { line-height: 1.1; }
 .brand-text strong { display: block; font-family: var(--font-head); font-size: 1.08rem; font-weight: 800; letter-spacing: -.02em; }
 .brand-text span { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary); font-weight: 700; }
+.site-nav .brand { justify-self: start; min-width: 0; max-width: 100%; }
+.site-nav .brand-mark { flex: none; }
+.site-nav .brand-text { display: grid; min-width: 0; gap: .2rem; }
+.site-nav .brand-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-nav .brand-logo { display: block; width: auto; min-width: 0; height: auto; max-height: 44px; object-fit: contain; object-position: left center; }
 .nav-links { display: flex; gap: .15rem; margin: 0; padding: 0; list-style: none; }
 .nav-links a { display: block; padding: .55rem .9rem; border-radius: 999px; color: var(--text); font-weight: 600; font-size: .94rem; }
 .nav-links a:hover { background: var(--primary-soft); color: var(--primary-dark); }
 .nav-links a.active { background: var(--primary-soft); color: var(--primary); }
-.nav-actions { display: flex; align-items: center; justify-self: end; gap: .5rem; margin-left: 0; }
+.nav-actions { display: flex; align-items: center; justify-self: end; gap: .5rem; }
+.nav-actions > * { flex: none; }
 .cart-nav-link { position: relative; }
 .cart-nav-count { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; display: grid; place-items: center; border-radius: 999px; background: var(--primary); color: #fff; font: 700 .62rem/1 var(--font-body); }
 .cart-bottom-count { position: absolute; top: 0; right: calc(50% - 22px); min-width: 16px; height: 16px; padding: 0 3px; display: grid; place-items: center; border-radius: 999px; background: var(--primary); color: #fff; font: 700 .6rem/1 var(--font-body); }
@@ -34,6 +40,7 @@
 .menu-toggle { display: none; }
 
 /* Mobile menu (offcanvas) */
+.mobile-menu { --bs-offcanvas-width: 22rem; }
 .mobile-menu a.m-link { display: flex; align-items: center; gap: .9rem; padding: .9rem 1rem; border-radius: 14px; color: var(--text); font-weight: 600; }
 .mobile-menu a.m-link:hover, .mobile-menu a.m-link.active { background: var(--primary-soft); color: var(--primary); }
 .mobile-menu a.m-link i { font-size: 1.15rem; color: var(--primary); }
@@ -254,7 +261,7 @@
 
 /* Bottom nav (mobile) */
 .bottom-nav { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1040; background: #fff; border-top: 1px solid var(--line); padding: .35rem .5rem calc(.35rem + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(8, 75, 55, .08); }
-.bottom-nav a, .bottom-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .35rem 0; color: var(--muted); font-size: .68rem; font-weight: 700; background: none; border: 0; position: relative; font-family: var(--font-head); min-height: 48px; }
+.bottom-nav a, .bottom-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .35rem 0; color: var(--muted); font-size: .68rem; font-weight: 700; background: none; border: 0; position: relative; font-family: var(--font-head); min-width: 0; min-height: 48px; }
 .bottom-nav i { font-size: 1.3rem; }
 .bottom-nav .active, .bottom-nav a:hover { color: var(--primary); }
 .bottom-nav .count-dot { top: 0; right: calc(50% - 22px); }

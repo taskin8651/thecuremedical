@@ -81,22 +81,22 @@
     <span class="brand-mark"><i class="bi bi-plus-lg"></i></span>
     <span class="brand-text"><strong>{{ \Illuminate\Support\Str::before($biz, ' Medicall') }}</strong><span>{{ str_contains($biz, 'Medicall') ? 'Medicall Hall' : setting('tagline') }}</span></span>@endif
   </a>
-  <nav aria-label="Primary"><ul class="nav-links">
+  <nav class="primary-nav" aria-label="Primary"><ul class="nav-links">
     @foreach ($nav as [$r, $l])<li><a href="{{ route($r) }}" class="{{ request()->routeIs($r) ? 'active' : '' }}" @if (request()->routeIs($r)) aria-current="page" @endif>{{ $l }}</a></li>@endforeach
   </ul></nav>
   <div class="nav-actions">
-    <button class="btn-icon" data-action="open-search" aria-label="Search products"><i class="bi bi-search"></i></button>
+    <button class="btn-icon nav-search" type="button" data-action="open-search" aria-label="Search products"><i class="bi bi-search"></i></button>
     <a class="btn-icon cart-nav-link" href="{{ route('cart.index') }}" aria-label="Cart, {{ $cartCount }} items"><i class="bi bi-bag"></i><span class="cart-nav-count">{{ $cartCount }}</span></a>
     @if (auth()->guard('customer')->check())<a class="btn-icon" href="{{ route('customer.profile') }}" aria-label="My account"><i class="bi bi-person-circle"></i></a>@else<a class="btn-icon" href="{{ route('customer.login') }}" aria-label="Customer sign in"><i class="bi bi-person-circle"></i></a>@endif
     <a class="btn-cure btn-sm-c hide-md ms-1" href="tel:{{ $tel }}"><i class="bi bi-telephone"></i> Call Now</a>
-    <button class="btn-icon menu-toggle" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu" aria-label="Open menu"><i class="bi bi-list fs-5"></i></button>
+    <button class="btn-icon menu-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu" aria-controls="mobileMenu" aria-label="Open menu"><i class="bi bi-list fs-5"></i></button>
   </div>
 </div></header>
 
 <div class="offcanvas offcanvas-end mobile-menu" tabindex="-1" id="mobileMenu" aria-labelledby="mobileMenuLabel">
   <div class="offcanvas-header"><h2 class="h5 m-0" id="mobileMenuLabel">Menu</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
   <div class="offcanvas-body">
-    @foreach ($nav as [$r, $l, $ic])<a class="m-link {{ request()->routeIs($r) ? 'active' : '' }}" href="{{ route($r) }}"><i class="bi {{ $ic }}"></i>{{ $l }}</a>@endforeach
+    @foreach ($nav as [$r, $l, $ic])<a class="m-link {{ request()->routeIs($r) ? 'active' : '' }}" href="{{ route($r) }}" @if (request()->routeIs($r)) aria-current="page" @endif><i class="bi {{ $ic }}"></i>{{ $l }}</a>@endforeach
     <hr>
     <a class="m-link" href="{{ route('cart.index') }}"><i class="bi bi-bag"></i>Cart ({{ $cartCount }})</a>
     <button class="m-link border-0 bg-transparent w-100 text-start" type="button" data-open-storefront-app hidden><i class="bi bi-phone"></i>App settings</button>
