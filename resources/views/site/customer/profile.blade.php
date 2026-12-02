@@ -12,7 +12,7 @@
         <div class="row g-3">
           <div class="col-md-6"><label class="form-label" for="name">Full name</label><input class="form-control" id="name" name="name" value="{{ old('name', $customer->name) }}" maxlength="150" required></div>
           <div class="col-md-6"><label class="form-label" for="email">Email</label><input class="form-control" id="email" value="{{ $customer->email }}" readonly><div class="form-text">Contact the store if you need to change your account email.</div></div>
-          <div class="col-md-6"><label class="form-label" for="phone">Phone</label><input class="form-control" id="phone" name="phone" value="{{ old('phone', $customer->phone) }}" maxlength="30" required></div>
+          <div class="col-md-6"><label class="form-label" for="phone">Phone (optional)</label><input class="form-control" id="phone" name="phone" value="{{ old('phone', $customer->phone) }}" maxlength="30" autocomplete="tel"></div>
           <div class="col-md-6"><label class="form-label" for="pincode">PIN code</label><input class="form-control" id="pincode" name="pincode" value="{{ old('pincode', $customer->pincode) }}" maxlength="12"></div>
           <div class="col-md-6"><label class="form-label" for="city">City</label><input class="form-control" id="city" name="city" value="{{ old('city', $customer->city) }}" maxlength="100"></div>
           <div class="col-12"><label class="form-label" for="address">Default address</label><textarea class="form-control" id="address" name="address" rows="3" maxlength="500">{{ old('address', $customer->address) }}</textarea></div>

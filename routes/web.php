@@ -24,9 +24,9 @@ Route::get('/cart', [SiteCartController::class, 'index'])->name('cart.index');
 Route::post('/cart/items/{product}', [SiteCartController::class, 'add'])->whereNumber('product')->middleware('throttle:30,1')->name('cart.items.store');
 Route::patch('/cart/items/{item}', [SiteCartController::class, 'update'])->whereNumber('item')->name('cart.items.update');
 Route::delete('/cart/items/{item}', [SiteCartController::class, 'remove'])->whereNumber('item')->name('cart.items.destroy');
-Route::get('/checkout', [CheckoutController::class, 'create'])->middleware(['customer.auth', 'customer.verified'])->name('checkout.create');
-Route::post('/checkout', [CheckoutController::class, 'store'])->middleware(['customer.auth', 'customer.verified', 'throttle:10,1'])->name('checkout.store');
-Route::post('/checkout/address-lookup', [CheckoutController::class, 'lookupAddress'])->middleware(['customer.auth', 'customer.verified', 'throttle:6,1'])->name('checkout.address.lookup');
+Route::get('/checkout', [CheckoutController::class, 'create'])->middleware('customer.auth')->name('checkout.create');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware(['customer.auth', 'throttle:10,1'])->name('checkout.store');
+Route::post('/checkout/address-lookup', [CheckoutController::class, 'lookupAddress'])->middleware(['customer.auth', 'throttle:6,1'])->name('checkout.address.lookup');
 Route::get('/account/register', [CustomerAccountController::class, 'registerForm'])->name('customer.register');
 Route::post('/account/register', [CustomerAccountController::class, 'register'])->middleware('throttle:5,1')->name('customer.register.store');
 Route::get('/account/login', [CustomerAccountController::class, 'loginForm'])->name('customer.login');
@@ -36,10 +36,7 @@ Route::get('/account/password/forgot', [CustomerAccountController::class, 'forgo
 Route::post('/account/password/email', [CustomerAccountController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('customer.password.email');
 Route::get('/account/password/reset/{token}', [CustomerAccountController::class, 'resetForm'])->name('customer.password.reset');
 Route::post('/account/password/reset', [CustomerAccountController::class, 'resetPassword'])->middleware('throttle:5,1')->name('customer.password.update');
-Route::get('/account/verify-email', [CustomerAccountController::class, 'verificationNotice'])->middleware('customer.auth')->name('customer.verification.notice');
-Route::post('/account/verify-email/resend', [CustomerAccountController::class, 'resendVerification'])->middleware(['customer.auth', 'throttle:3,1'])->name('customer.verification.resend');
-Route::get('/account/verify-email/{customer}/{hash}', [CustomerAccountController::class, 'verify'])->middleware('signed')->name('customer.verification.verify');
-Route::middleware(['customer.auth', 'customer.verified'])->prefix('account')->name('customer.')->group(function () {
+Route::middleware('customer.auth')->prefix('account')->name('customer.')->group(function () {
     Route::get('/profile', [CustomerAccountController::class, 'profile'])->name('profile');
     Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])->name('profile.update');
     Route::put('/profile/password', [CustomerAccountController::class, 'updatePassword'])->name('profile.password');

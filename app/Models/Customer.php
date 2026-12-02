@@ -5,16 +5,13 @@ namespace App\Models;
 use App\Support\Notifier;
 use App\Traits\Auditable;
 use App\Notifications\CustomerResetPassword;
-use App\Notifications\CustomerVerifyEmail;
-use Illuminate\Auth\MustVerifyEmail;
-use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Customer extends Authenticatable implements MustVerifyEmailContract
+class Customer extends Authenticatable
 {
-    use SoftDeletes, Auditable, Notifiable, MustVerifyEmail;
+    use SoftDeletes, Auditable, Notifiable;
 
     protected $guarded = [];
 
@@ -25,11 +22,6 @@ class Customer extends Authenticatable implements MustVerifyEmailContract
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new CustomerResetPassword($token));
-    }
-
-    public function sendEmailVerificationNotification(): void
-    {
-        $this->notify(new CustomerVerifyEmail);
     }
 
     protected static function booted(): void

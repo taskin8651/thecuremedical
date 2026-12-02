@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Services\CartService;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -31,47 +32,34 @@ class CustomerAccountController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['required', 'email', 'max:150'],
-            'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->mixedCase()->numbers()],
+            'password' => ['required', PasswordRule::min(10)],
         ]);
 
-        $customer = DB::transaction(function () use ($data) {
-            $customer = Customer::query()->where('email', Str::lower($data['email']))->lockForUpdate()->first();
-            if ($customer && $customer->password) {
-                throw ValidationException::withMessages(['email' => 'An account already exists for this email. Please sign in.']);
-            }
-            if ($customer && $customer->status !== 'active') {
-                throw ValidationException::withMessages(['email' => 'This account cannot be registered. Contact the store.']);
-            }
+        $email = Str::lower($data['email']);
+        $emailTaken = 'This email is already in use. Sign in or contact the store for help.';
+        if (Customer::withTrashed()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            throw ValidationException::withMessages(['email' => $emailTaken]);
+        }
 
-            $customer ??= new Customer;
-            $customer->forceFill([
+        try {
+            $customer = Customer::create([
                 'name' => $data['name'],
-                'phone' => $data['phone'],
-                'email' => Str::lower($data['email']),
+                'phone' => $data['phone'] ?? null,
+                'email' => $email,
                 'password' => Hash::make($data['password']),
-                'email_verified_at' => null,
                 'status' => 'active',
-            ])->save();
-
-            return $customer;
-        });
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['email' => $emailTaken]);
+        }
 
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
         $carts->current($request);
-        try {
-            $customer->sendEmailVerificationNotification();
-            $status = 'We sent an email verification link.';
-        } catch (Throwable $e) {
-            report($e);
-            $status = null;
-        }
 
-        return redirect()->route('customer.verification.notice')
-            ->with('status', $status)
-            ->with('mail_error', $status ? null : 'We could not send email right now. The account is saved; configure MAIL_* settings and request a new link.');
+        return redirect()->intended(route('customer.orders.index'))->with('status', 'Your account has been created.');
     }
 
     public function loginForm()
@@ -83,13 +71,15 @@ class CustomerAccountController extends Controller
 
     public function login(Request $request, CartService $carts)
     {
-        $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
-        $key = Str::lower($data['email']).'|'.$request->ip();
+        $data = $request->validate(['email' => ['required', 'email', 'max:150'], 'password' => ['required', 'string']]);
+        $email = Str::lower($data['email']);
+        $key = $email.'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages(['email' => 'Too many sign-in attempts. Please try again shortly.']);
         }
-        if (! Auth::guard('customer')->attempt($data + ['status' => 'active'], $request->boolean('remember'))) {
+        $credentials = ['email' => [$data['email'], $email], 'password' => $data['password'], 'status' => 'active'];
+        if (! Auth::guard('customer')->attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::hit($key, 60);
             throw ValidationException::withMessages(['email' => 'These credentials do not match an active account.']);
         }
@@ -109,45 +99,6 @@ class CustomerAccountController extends Controller
         return redirect()->route('site.home')->with('status', 'You have been signed out.');
     }
 
-    public function verificationNotice()
-    {
-        return view('site.customer.verify-email', ['customer' => Auth::guard('customer')->user()]);
-    }
-
-    public function resendVerification(Request $request)
-    {
-        $customer = $request->user('customer');
-        if ($customer->hasVerifiedEmail()) {
-            return back()->with('status', 'Your email address is already verified. No new link was sent.');
-        }
-
-        try {
-            $customer->sendEmailVerificationNotification();
-        } catch (Throwable $e) {
-            report($e);
-
-            return back()->with('mail_error', 'We could not submit the verification email. Please try again after mail settings are corrected.');
-        }
-
-        return back()->with('status', 'A verification email was submitted. Please check your inbox and spam folder.');
-    }
-
-    public function verify(Request $request, Customer $customer, string $hash)
-    {
-        abort_unless($request->hasValidSignature() && hash_equals(sha1($customer->getEmailForVerification()), $hash), 403);
-        abort_unless($customer->status === 'active', 403);
-
-        if (! $customer->hasVerifiedEmail()) {
-            $customer->markEmailAsVerified();
-            event(new \Illuminate\Auth\Events\Verified($customer));
-        }
-
-        Auth::guard('customer')->login($customer);
-        $request->session()->regenerate();
-
-        return redirect()->route('customer.orders.index')->with('status', 'Your email address is verified.');
-    }
-
     public function profile(Request $request)
     {
         return view('site.customer.profile', ['customer' => $request->user('customer')]);
@@ -157,7 +108,7 @@ class CustomerAccountController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:500'],
             'city' => ['nullable', 'string', 'max:100'],
             'pincode' => ['nullable', 'string', 'max:12'],
@@ -171,7 +122,7 @@ class CustomerAccountController extends Controller
     {
         $data = $request->validate([
             'current_password' => ['required', 'current_password:customer'],
-            'password' => ['required', 'confirmed', 'different:current_password', PasswordRule::min(10)->letters()->mixedCase()->numbers()],
+            'password' => ['required', 'confirmed', 'different:current_password', PasswordRule::min(10)],
         ]);
         $request->user('customer')->forceFill(['password' => Hash::make($data['password'])])->save();
 
@@ -213,9 +164,9 @@ class CustomerAccountController extends Controller
 
     public function sendResetLink(Request $request)
     {
-        $request->validate(['email' => ['required', 'email', 'max:150']]);
+        $data = $request->validate(['email' => ['required', 'email', 'max:150']]);
         try {
-            Password::broker('customers')->sendResetLink($request->only('email'));
+            Password::broker('customers')->sendResetLink($this->passwordResetCredentials($data));
         } catch (Throwable $e) {
             report($e);
 
@@ -235,10 +186,10 @@ class CustomerAccountController extends Controller
         $data = $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->mixedCase()->numbers()],
+            'password' => ['required', 'confirmed', PasswordRule::min(10)],
         ]);
 
-        $status = Password::broker('customers')->reset($data, function (Customer $customer, string $password) {
+        $status = Password::broker('customers')->reset($this->passwordResetCredentials($data), function (Customer $customer, string $password) {
             $customer->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
             event(new PasswordReset($customer));
         });
@@ -248,5 +199,13 @@ class CustomerAccountController extends Controller
         }
 
         return redirect()->route('customer.login')->with('status', 'Your password has been reset. Please sign in.');
+    }
+
+    private function passwordResetCredentials(array $data): array
+    {
+        return $data + [
+            'status' => 'active',
+            'online_account' => fn ($query) => $query->whereNotNull('password'),
+        ];
     }
 }

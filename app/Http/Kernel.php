@@ -58,7 +58,6 @@ class Kernel extends HttpKernel
         'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
         'staff.active' => \App\Http\Middleware\EnsureStaffIsActive::class,
         'secure.headers' => \App\Http\Middleware\SecurityHeaders::class,
-        'customer.verified' => \App\Http\Middleware\EnsureCustomerEmailIsVerified::class,
         'customer.auth' => \App\Http\Middleware\EnsureCustomerAuthenticated::class,
         'auth' => \App\Http\Middleware\Authenticate::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,

@@ -22,7 +22,7 @@ Public website: `/`. Staff panel: `/login` and `/admin`. Customer account: `/acc
 - Customers can request verified products. Prescription products remain enquiry/store-only.
 - Online ordering remains off by default. A Super Admin must enable it in Settings after confirming the store's licensing and delivery requirements.
 - Set `GEOAPIFY_API_KEY` in the server environment to enable checkout address autofill from the customer's optional GPS location. Customers can always enter the delivery address manually.
-- Customer email verification and password reset links use the configured `MAIL_*` settings. With `MAIL_MAILER=log`, messages are written to `storage/logs/laravel.log`.
+- Customer password reset links use the configured `MAIL_*` settings. With `MAIL_MAILER=log`, messages are written to `storage/logs/laravel.log`.
 
 ## Admin features
 
