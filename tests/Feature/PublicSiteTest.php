@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Enquiry;
 use App\Support\Settings;
 use Database\Seeders\SiteContentSeeder;
@@ -49,6 +50,37 @@ class PublicSiteTest extends TestCase
         $this->product(['name' => 'Hidden One', 'slug' => 'hidden-one', 'is_active' => false]);
         $this->get('/products/hidden-one')->assertNotFound();
         $this->get('/products')->assertDontSee('Hidden One');
+    }
+
+    public function test_live_search_suggests_only_public_matches_and_treats_wildcards_as_text(): void
+    {
+        $category = Category::create(['name' => 'First Aid']);
+        $this->product(['name' => 'Safe%_Care', 'slug' => 'safe-care', 'category_id' => $category->id]);
+        $this->product(['name' => 'Inactive Bandage', 'category_id' => $category->id, 'is_active' => false]);
+        $this->product(['name' => 'Pending Tablet', 'generic_name' => 'First Aid', 'is_verified' => false]);
+
+        $this->getJson(route('site.products.suggestions', ['q' => 'First Aid']))
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.name', 'Safe%_Care')
+            ->assertJsonPath('0.category', 'First Aid')->assertJsonPath('0.url', route('site.product', 'safe-care'));
+        $this->getJson(route('site.products.suggestions', ['q' => '%_']))
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.name', 'Safe%_Care');
+    }
+
+    public function test_live_catalogue_filters_combine_search_category_and_sort(): void
+    {
+        $category = Category::create(['name' => 'First Aid']);
+        $this->product(['name' => 'Bandage A', 'category_id' => $category->id]);
+        $this->product(['name' => 'Bandage B', 'category_id' => $category->id]);
+        $this->product(['name' => 'Bandage C']);
+
+        $response = $this->getJson(route('site.products', [
+            'q' => 'Bandage', 'category' => $category->slug, 'sort' => 'new',
+        ]))->assertOk()->assertJsonPath('heading', 'First Aid');
+
+        $html = $response->json('html');
+        $this->assertStringContainsString('2 products', $html);
+        $this->assertStringNotContainsString('Bandage C', $html);
+        $this->assertLessThan(strpos($html, 'Bandage A'), strpos($html, 'Bandage B'));
     }
 
     public function test_enquiry_is_saved_and_honeypot_blocks_bots(): void

@@ -2,33 +2,55 @@
 @section('title', $current ? $current->name : 'Products')
 @section('description', 'Browse products at '.setting('business_name').'. Ask the store to confirm availability.')
 @section('content')
-@include('site.partials.hero', ['crumbs' => ['Products' => null], 'heading' => $current ? $current->name : 'Products', 'lead' => 'Browse the catalogue. Please confirm availability with the store before you visit.'])
-<section class="section-sm"><div class="container"><div class="row g-4">
+<div data-catalogue-heading>
+  @include('site.partials.hero', ['crumbs' => ['Products' => null], 'heading' => $current ? $current->name : 'Products', 'lead' => 'Please confirm availability with the store before you visit.'])
+</div>
+<section class="section-sm" data-catalogue><div class="container">
+  <form method="GET" action="{{ route('site.products') }}" role="search" id="catalogue-filters" class="catalogue-search mb-4">
+    <label class="visually-hidden" for="pq">Search the catalogue</label>
+    <div class="d-flex gap-2">
+      <input id="pq" type="search" name="q" value="{{ $q }}" class="form-control" maxlength="100" placeholder="Search by product, brand, or category" autocomplete="off" aria-controls="catalogue-results">
+      <button class="btn-cure btn-sm-c" type="submit" aria-label="Search catalogue"><i class="bi bi-search" aria-hidden="true"></i></button>
+    </div>
+  </form>
+  <div class="row g-4">
   <aside class="col-lg-3"><div class="filter-card">
-    <form method="GET" action="{{ route('site.products') }}" role="search" class="mb-3">
-      <label class="form-label" for="pq">Search</label>
-      <div class="d-flex gap-2"><input id="pq" type="search" name="q" value="{{ $q }}" class="form-control" maxlength="100" placeholder="Name, brand, category">@if ($current)<input type="hidden" name="category" value="{{ $current->slug }}">@endif<button class="btn-cure btn-sm-c" type="submit" aria-label="Search"><i class="bi bi-search"></i></button></div>
-    </form>
-    <h2 class="h6">Categories</h2>
-    <ul class="filter-list">
-      <li><a class="d-block" href="{{ route('site.products', array_filter(['q' => $q])) }}"><button type="button" class="{{ ! $current ? 'active' : '' }}">All products</button></a></li>
-      @foreach ($categories as $c)<li><a class="d-block" href="{{ route('site.products', array_filter(['category' => $c->slug, 'q' => $q])) }}"><button type="button" class="{{ $current && $current->id === $c->id ? 'active' : '' }}">{{ $c->name }} <small>({{ $c->products_count }})</small></button></a></li>@endforeach
-    </ul>
+    <fieldset>
+      <legend class="h6">Categories</legend>
+      <ul class="filter-list">
+        <li>
+          <input class="visually-hidden" type="radio" name="category" id="category-all" value="" form="catalogue-filters" @checked(! $current)>
+          <label for="category-all">All products</label>
+        </li>
+        @if ($current && $current->parent_id)
+          <li>
+            <input class="visually-hidden" type="radio" name="category" id="category-current" value="{{ $current->slug }}" form="catalogue-filters" checked>
+            <label for="category-current">{{ $current->name }}</label>
+          </li>
+        @endif
+        @foreach ($categories as $category)
+          <li>
+            <input class="visually-hidden" type="radio" name="category" id="category-{{ $category->id }}" value="{{ $category->slug }}" form="catalogue-filters" @checked($current?->id === $category->id)>
+            <label for="category-{{ $category->id }}">{{ $category->name }} <small>({{ $category->products_count }})</small></label>
+          </li>
+        @endforeach
+      </ul>
+    </fieldset>
   </div></aside>
   <div class="col-lg-9">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-      <span class="text-muted-c">{{ number_format($products->total()) }} {{ \Illuminate\Support\Str::plural('product', $products->total()) }}</span>
-      <form method="GET" class="d-flex gap-2 align-items-center">
-        @foreach (['q' => $q, 'category' => $current?->slug] as $k => $v)@if ($v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif @endforeach
-        <label for="sort" class="small text-muted-c">Sort</label>
-        <select id="sort" name="sort" class="form-select form-select-sm" onchange="this.form.submit()" style="width:auto"><option value="name" @selected(request('sort') === 'name' || ! request('sort'))>Name</option><option value="new" @selected(request('sort') === 'new')>Newest</option><option value="popular" @selected(request('sort') === 'popular')>Most viewed</option></select>
-      </form>
+    <div class="d-flex gap-2 align-items-center justify-content-end mb-2">
+      <label for="sort" class="small text-muted-c">Sort</label>
+      <select id="sort" name="sort" form="catalogue-filters" class="form-select form-select-sm w-auto">
+        <option value="name" @selected($sort === 'name')>Name</option>
+        <option value="new" @selected($sort === 'new')>Newest</option>
+        <option value="popular" @selected($sort === 'popular')>Most viewed</option>
+      </select>
+      <noscript><button type="submit" form="catalogue-filters" class="btn-cure btn-sm-c">Apply filters</button></noscript>
     </div>
-    <div class="row g-3 g-lg-4">
-      @forelse ($products as $p)<div class="col-6 col-xl-4">@include('site.partials.product-card', ['p' => $p])</div>
-      @empty<div class="col-12"><div class="form-card text-center"><i class="bi bi-search fs-1 text-muted-c"></i><h2 class="h5 mt-2">No products found</h2><p class="text-muted-c">Try another search, or ask the store about the product you need.</p><a class="btn-cure" href="{{ route('site.contact') }}">Send an enquiry</a></div></div>@endforelse
+    <p class="small text-muted-c mb-2" data-catalogue-status role="status" hidden></p>
+    <div id="catalogue-results" tabindex="-1">
+      @include('site.partials.catalogue-results')
     </div>
-    <div class="mt-4">{{ $products->links() }}</div>
   </div>
 </div></div></section>
 @endsection

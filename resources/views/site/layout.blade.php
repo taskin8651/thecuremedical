@@ -12,6 +12,7 @@
   $componentsVersion = @filemtime(public_path('assets/css/components.css')) ?: 1;
   $responsiveVersion = @filemtime(public_path('assets/css/responsive.css')) ?: 1;
   $scriptVersion = @filemtime(public_path('assets/js/site.js')) ?: 1;
+  $catalogueVersion = @filemtime(public_path('assets/js/catalogue.js')) ?: 1;
   $og = trim($__env->yieldContent('og_image')) ?: setting_url('og_image');
   $isProductPage = request()->routeIs('site.product');
   $productOgImage = trim($__env->yieldContent('product_og_image')) ?: ($og ?: asset('assets/images/hero.svg'));
@@ -109,12 +110,14 @@
 
 <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="Search products">
   <div class="search-box">
-    <form class="search-input-wrap" action="{{ route('site.products') }}" method="GET" role="search">
-      <i class="bi bi-search text-muted-c"></i>
+    <form class="search-input-wrap" action="{{ route('site.products') }}" method="GET" role="search" data-suggestions-url="{{ route('site.products.suggestions') }}">
+      <i class="bi bi-search text-muted-c" aria-hidden="true"></i>
       <label for="searchInput" class="visually-hidden">Search products</label>
-      <input id="searchInput" type="search" name="q" maxlength="100" placeholder="Search products, brands, categories..." autocomplete="off">
+      <input id="searchInput" type="search" name="q" maxlength="100" placeholder="Search products, brands, categories..." autocomplete="off" aria-controls="searchResults">
       <button type="button" class="btn-icon" data-action="close-search" aria-label="Close search"><i class="bi bi-x-lg"></i></button>
     </form>
+    <p class="search-status mb-0" data-search-status role="status" hidden></p>
+    <ul class="search-results" id="searchResults" aria-label="Matching products" hidden></ul>
   </div>
 </div>
 
@@ -167,6 +170,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ asset('assets/js/site.js') }}?v={{ $scriptVersion }}"></script>
+<script src="{{ asset('assets/js/catalogue.js') }}?v={{ $catalogueVersion }}" defer></script>
 @include('site.partials.storefront-app')
 <script src="{{ asset('assets/js/storefront-app.js') }}?v={{ filemtime(public_path('assets/js/storefront-app.js')) }}" defer></script>
 @stack('scripts')

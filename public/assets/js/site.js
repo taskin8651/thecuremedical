@@ -17,20 +17,6 @@
     button.hidden = false;
   });
 
-  // Search overlay
-  var overlay = $('#searchOverlay');
-  function openSearch() { if (!overlay) return; overlay.classList.add('open'); document.body.style.overflow = 'hidden'; var i = $('#searchInput'); if (i) setTimeout(function () { i.focus(); }, 30); }
-  function closeSearch() { if (!overlay) return; overlay.classList.remove('open'); document.body.style.overflow = ''; }
-  document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-action]');
-    if (t) {
-      var a = t.getAttribute('data-action');
-      if (a === 'open-search') { e.preventDefault(); openSearch(); }
-      if (a === 'close-search') { e.preventDefault(); closeSearch(); }
-    } else if (overlay && e.target === overlay) { closeSearch(); }
-  });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSearch(); });
-
   // Featured product slider, using the homepage hero's custom design.
   var heroSlider = $('#heroSlider');
   if (heroSlider) {

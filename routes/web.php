@@ -14,6 +14,7 @@ Route::get('/contact', [SitePageController::class, 'contact'])->name('site.conta
 Route::get('/faq', [SitePageController::class, 'faq'])->name('site.faq');
 Route::get('/categories', [SitePageController::class, 'categories'])->name('site.categories');
 Route::get('/products', [CatalogueController::class, 'index'])->name('site.products');
+Route::get('/search/products', [CatalogueController::class, 'suggestions'])->name('site.products.suggestions');
 Route::get('/products/{product:slug}', [CatalogueController::class, 'show'])->name('site.product');
 Route::get('/blog', [SiteBlogController::class, 'index'])->name('site.blog');
 Route::get('/blog/{post:slug}', [SiteBlogController::class, 'show'])->name('site.article');
