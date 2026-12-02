@@ -24,8 +24,8 @@
       <form method="POST" action="{{ route('customer.profile.password') }}">@csrf @method('PUT')
         <div class="row g-3">
           <div class="col-md-4"><label class="form-label" for="current_password">Current password</label><input class="form-control" id="current_password" type="password" name="current_password" required autocomplete="current-password"></div>
-          <div class="col-md-4"><label class="form-label" for="password">New password</label><input class="form-control" id="password" type="password" name="password" minlength="10" required autocomplete="new-password"></div>
-          <div class="col-md-4"><label class="form-label" for="password_confirmation">Confirm password</label><input class="form-control" id="password_confirmation" type="password" name="password_confirmation" minlength="10" required autocomplete="new-password"></div>
+          <div class="col-md-4"><label class="form-label" for="password">New password</label><input class="form-control" id="password" type="password" name="password" minlength="8" required autocomplete="new-password"></div>
+          <div class="col-md-4"><label class="form-label" for="password_confirmation">Confirm password</label><input class="form-control" id="password_confirmation" type="password" name="password_confirmation" minlength="8" required autocomplete="new-password"></div>
         </div>
         <button class="btn-cure-outline mt-3" type="submit">Change password</button>
       </form>

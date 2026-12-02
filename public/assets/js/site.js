@@ -4,6 +4,19 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
+  $$('[data-password-toggle]').forEach(function (button) {
+    var input = document.getElementById(button.getAttribute('aria-controls'));
+    var icon = $('i', button);
+    button.addEventListener('click', function () {
+      var showPassword = input.type === 'password';
+      input.type = showPassword ? 'text' : 'password';
+      icon.classList.toggle('bi-eye', !showPassword);
+      icon.classList.toggle('bi-eye-slash', showPassword);
+      button.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+    });
+    button.hidden = false;
+  });
+
   // Search overlay
   var overlay = $('#searchOverlay');
   function openSearch() { if (!overlay) return; overlay.classList.add('open'); document.body.style.overflow = 'hidden'; var i = $('#searchInput'); if (i) setTimeout(function () { i.focus(); }, 30); }

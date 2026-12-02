@@ -32,9 +32,11 @@ class CustomerAccountController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['required', 'string', 'max:30', 'regex:/\A\+?[0-9](?:[ -]?[0-9]){9,14}\z/'],
             'email' => ['required', 'email', 'max:150'],
-            'password' => ['required', PasswordRule::min(10)],
+            'password' => ['required', PasswordRule::min(8)],
+        ], [
+            'phone.regex' => 'Enter a mobile number with 10 to 15 digits.',
         ]);
 
         $email = Str::lower($data['email']);
@@ -46,7 +48,7 @@ class CustomerAccountController extends Controller
         try {
             $customer = Customer::create([
                 'name' => $data['name'],
-                'phone' => $data['phone'] ?? null,
+                'phone' => $data['phone'],
                 'email' => $email,
                 'password' => Hash::make($data['password']),
                 'status' => 'active',
@@ -122,7 +124,7 @@ class CustomerAccountController extends Controller
     {
         $data = $request->validate([
             'current_password' => ['required', 'current_password:customer'],
-            'password' => ['required', 'confirmed', 'different:current_password', PasswordRule::min(10)],
+            'password' => ['required', 'confirmed', 'different:current_password', PasswordRule::min(8)],
         ]);
         $request->user('customer')->forceFill(['password' => Hash::make($data['password'])])->save();
 
@@ -186,7 +188,7 @@ class CustomerAccountController extends Controller
         $data = $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::min(10)],
+            'password' => ['required', 'confirmed', PasswordRule::min(8)],
         ]);
 
         $status = Password::broker('customers')->reset($this->passwordResetCredentials($data), function (Customer $customer, string $password) {

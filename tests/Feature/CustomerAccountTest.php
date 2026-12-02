@@ -19,15 +19,21 @@ class CustomerAccountTest extends TestCase
 
         $this->get(route('checkout.create'))->assertRedirect(route('customer.login'));
         $this->get(route('customer.register'))->assertOk()
-            ->assertDontSee('name="phone"', false)->assertDontSee('name="password_confirmation"', false);
+            ->assertSee('Mobile number')->assertSee('data-password-toggle', false)
+            ->assertDontSee('name="password_confirmation"', false);
+        $this->from(route('customer.register'))->post(route('customer.register.store'), [
+            'name' => 'Test Customer', 'email' => 'Customer@example.test', 'password' => 'pass123',
+        ])->assertSessionHasErrors(['phone', 'password']);
+
         $this->post(route('customer.register.store'), [
             'name' => 'Test Customer',
             'email' => 'Customer@example.test',
-            'password' => 'a long passphrase',
+            'phone' => '+91 98765 43210',
+            'password' => 'pass1234',
         ])->assertRedirect(route('checkout.create'));
 
         $customer = Customer::where('email', 'customer@example.test')->firstOrFail();
-        $this->assertNull($customer->phone);
+        $this->assertSame('+91 98765 43210', $customer->phone);
         $this->assertAuthenticatedAs($customer, 'customer');
         $this->assertNull($customer->email_verified_at);
         $this->get(route('customer.orders.index'))->assertOk();
@@ -35,10 +41,11 @@ class CustomerAccountTest extends TestCase
         Notification::assertNothingSent();
         $this->post(route('customer.logout'));
 
-        $this->get(route('customer.login'))->assertOk()->assertSee('Forgot password?');
+        $this->get(route('customer.login'))->assertOk()
+            ->assertSee('Forgot password?')->assertSee('data-password-toggle', false);
         $this->post(route('customer.login.store'), [
             'email' => 'Customer@example.test',
-            'password' => 'a long passphrase',
+            'password' => 'pass1234',
         ])->assertRedirect(route('customer.orders.index'));
         $this->assertAuthenticatedAs($customer, 'customer');
         $this->get(route('customer.orders.index'))->assertOk();
@@ -50,7 +57,8 @@ class CustomerAccountTest extends TestCase
         $customer = Customer::create(['name' => 'Store Customer', 'email' => 'Store@example.test']);
 
         $this->from(route('customer.register'))->post(route('customer.register.store'), [
-            'name' => 'New Customer', 'email' => 'store@example.test', 'password' => 'a long passphrase',
+            'name' => 'New Customer', 'email' => 'store@example.test',
+            'phone' => '9876543210', 'password' => 'pass1234',
         ])->assertSessionHasErrors('email');
         $this->assertGuest('customer');
         $this->assertEquals(1, Customer::count());
@@ -78,8 +86,8 @@ class CustomerAccountTest extends TestCase
         $this->post(route('customer.password.update'), [
             'email' => $customer->email,
             'token' => $reset->token,
-            'password' => 'a different passphrase',
-            'password_confirmation' => 'a different passphrase',
+            'password' => 'newpass8',
+            'password_confirmation' => 'newpass8',
         ])->assertRedirect(route('customer.login'));
     }
 }

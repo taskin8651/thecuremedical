@@ -7,7 +7,10 @@
   @if ($errors->any())<div class="notice danger mb-3" role="alert"><i class="bi bi-exclamation-circle"></i><div>{{ $errors->first() }}</div></div>@endif
   <form method="POST" action="{{ route('customer.login.store') }}">@csrf
     <div class="mb-3"><label class="form-label" for="email">Email address</label><input class="form-control" id="email" type="email" name="email" value="{{ old('email') }}" maxlength="150" required autocomplete="username"></div>
-    <div class="mb-3"><label class="form-label" for="password">Password</label><input class="form-control" id="password" type="password" name="password" required autocomplete="current-password"></div>
+    <div class="mb-3">
+      <label class="form-label" for="password">Password</label>
+      <x-password-input name="password" required autocomplete="current-password" />
+    </div>
     <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="remember" id="remember" value="1" @checked(old('remember'))><label class="form-check-label" for="remember">Keep me signed in</label></div>
     <button class="btn-cure w-100" type="submit">Sign in</button>
   </form>
