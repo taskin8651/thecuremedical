@@ -8,13 +8,13 @@
 <section class="section-sm" data-catalogue><div class="container">
   <form method="GET" action="{{ route('site.products') }}" role="search" id="catalogue-filters" class="catalogue-search mb-4">
     <label class="visually-hidden" for="pq">Search the catalogue</label>
-    <div class="d-flex gap-2">
+    <div class="catalogue-search__fields">
       <input id="pq" type="search" name="q" value="{{ $q }}" class="form-control" maxlength="100" placeholder="Search by product, brand, or category" autocomplete="off" aria-controls="catalogue-results">
       <button class="btn-cure btn-sm-c" type="submit" aria-label="Search catalogue"><i class="bi bi-search" aria-hidden="true"></i></button>
     </div>
   </form>
-  <div class="row g-4">
-  <aside class="col-lg-3"><div class="filter-card">
+  <div class="catalogue-layout">
+  <aside><div class="filter-card">
     <fieldset>
       <legend class="h6">Categories</legend>
       <ul class="filter-list">
@@ -37,10 +37,10 @@
       </ul>
     </fieldset>
   </div></aside>
-  <div class="col-lg-9">
-    <div class="d-flex gap-2 align-items-center justify-content-end mb-2">
+  <div class="catalogue-content">
+    <div class="catalogue-sort">
       <label for="sort" class="small text-muted-c">Sort</label>
-      <select id="sort" name="sort" form="catalogue-filters" class="form-select form-select-sm w-auto">
+      <select id="sort" name="sort" form="catalogue-filters" class="form-select form-select-sm">
         <option value="name" @selected($sort === 'name')>Name</option>
         <option value="new" @selected($sort === 'new')>Newest</option>
         <option value="popular" @selected($sort === 'popular')>Most viewed</option>

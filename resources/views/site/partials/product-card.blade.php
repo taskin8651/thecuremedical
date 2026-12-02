@@ -3,16 +3,16 @@
   $cartUnavailable = public_cart_unavailable_reason($p);
 @endphp
 <article class="p-card">
-  <a class="p-media d-flex" href="{{ route('site.product', $p->slug) }}" aria-label="{{ $p->name }}" tabindex="-1">
-    @if ($img)<img src="{{ $img }}" alt="{{ $p->name }}" loading="lazy" style="width:100%;height:100%;object-fit:cover">@else<i class="bi bi-capsule p-ic" aria-hidden="true"></i>@endif
+  <a class="p-media" href="{{ route('site.product', $p->slug) }}" aria-label="{{ $p->name }}" tabindex="-1">
+    @if ($img)<img src="{{ $img }}" alt="" loading="lazy">@else<i class="bi bi-capsule p-ic" aria-hidden="true"></i>@endif
   </a>
   <div class="p-body">
     @if ($p->category)<span class="p-cat">{{ $p->category->name }}</span>@endif
     <h3 class="p-name"><a href="{{ route('site.product', $p->slug) }}">{{ $p->name }}</a></h3>
     @if ($p->brand)<span class="p-brand">{{ $p->brand->name }}</span>@endif
-    <div class="d-flex flex-wrap gap-1 mt-1">
-      @if ($p->requires_prescription)<span class="badge-c badge-warn"><i class="bi bi-file-earmark-medical"></i> Prescription required</span>@endif
-    </div>
+    @if ($p->requires_prescription)
+      <span class="badge-c badge-warn"><i class="bi bi-file-earmark-medical" aria-hidden="true"></i> Prescription required</span>
+    @endif
     <div class="p-foot">
       @if (! $cartUnavailable)
         <form method="POST" action="{{ route('cart.items.store', $p->id) }}">@csrf<input type="hidden" name="quantity" value="1"><button class="btn-cure btn-sm-c" type="submit"><i class="bi bi-bag-plus"></i> Add to cart</button></form>

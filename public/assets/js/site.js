@@ -17,35 +17,81 @@
     button.hidden = false;
   });
 
-  // Featured product slider, using the homepage hero's custom design.
-  var heroSlider = $('#heroSlider');
-  if (heroSlider) {
-    var heroSlides = $$('.hero-slide', heroSlider);
-    var heroDots = $$('.slider-dot', heroSlider);
-    var heroIndex = 0;
-    var heroTimer;
-    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    function showHeroSlide(index) {
-      heroIndex = (index + heroSlides.length) % heroSlides.length;
-      heroSlides.forEach(function (slide, i) { slide.classList.toggle('active', i === heroIndex); });
-      heroDots.forEach(function (dot, i) {
-        dot.classList.toggle('active', i === heroIndex);
-        if (i === heroIndex) dot.setAttribute('aria-current', 'true');
-        else dot.removeAttribute('aria-current');
-      });
+  // Featured products on the homepage
+  var heroControls = $('[data-hero-controls]');
+  if (heroControls) {
+    var hero = $('#heroSlider');
+    var track = $('#heroSlides', hero);
+    var slides = $$('.home-hero__panel', track);
+    var dots = $$('[data-hero-dot]', heroControls);
+    var rotation = $('[data-hero-rotation]', heroControls);
+    var status = $('[data-hero-status]', heroControls);
+    var allowAutoplay = window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference)');
+    var activeSlide = 0;
+    var rotationTimer;
+    var paused = false;
+    var touchStart;
+
+    function showSlide(index, announce) {
+      slides[activeSlide].hidden = true;
+      dots[activeSlide].removeAttribute('aria-current');
+      activeSlide = (index + slides.length) % slides.length;
+      slides[activeSlide].hidden = false;
+      dots[activeSlide].setAttribute('aria-current', 'true');
+      if (announce) status.textContent = $('h1', slides[activeSlide]).textContent;
     }
-    function startHeroTimer() {
-      clearInterval(heroTimer);
-      if (!reducedMotion && heroSlides.length > 1) heroTimer = setInterval(function () { showHeroSlide(heroIndex + 1); }, 5000);
+
+    function updateRotation() {
+      clearInterval(rotationTimer);
+      rotation.hidden = !allowAutoplay.matches;
+      rotation.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
+      $('i', rotation).className = paused ? 'bi bi-play-fill' : 'bi bi-pause-fill';
+
+      if (allowAutoplay.matches && !paused && !document.hidden && !hero.matches(':hover')) {
+        rotationTimer = setInterval(function () { showSlide(activeSlide + 1); }, 7000);
+      }
     }
-    var heroNext = $('.slider-next', heroSlider);
-    var heroPrev = $('.slider-prev', heroSlider);
-    if (heroNext) heroNext.addEventListener('click', function () { showHeroSlide(heroIndex + 1); startHeroTimer(); });
-    if (heroPrev) heroPrev.addEventListener('click', function () { showHeroSlide(heroIndex - 1); startHeroTimer(); });
-    heroDots.forEach(function (dot, index) { dot.addEventListener('click', function () { showHeroSlide(index); startHeroTimer(); }); });
-    heroSlider.addEventListener('mouseenter', function () { clearInterval(heroTimer); });
-    heroSlider.addEventListener('mouseleave', startHeroTimer);
-    startHeroTimer();
+
+    function chooseSlide(index) {
+      showSlide(index, true);
+      paused = true;
+      updateRotation();
+    }
+
+    $$('[data-hero-step]', heroControls).forEach(function (button) {
+      button.addEventListener('click', function () { chooseSlide(activeSlide + Number(button.dataset.heroStep)); });
+    });
+    dots.forEach(function (dot, index) {
+      dot.addEventListener('click', function () { chooseSlide(index); });
+    });
+    rotation.addEventListener('click', function () { paused = !paused; updateRotation(); });
+    hero.addEventListener('focusin', function (event) {
+      if (event.target === rotation) return;
+      paused = true;
+      updateRotation();
+    });
+    hero.addEventListener('mouseenter', updateRotation);
+    hero.addEventListener('mouseleave', updateRotation);
+    document.addEventListener('visibilitychange', updateRotation);
+    allowAutoplay.addEventListener('change', updateRotation);
+
+    track.addEventListener('touchstart', function (event) {
+      touchStart = event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    track.addEventListener('touchcancel', function () { touchStart = null; });
+    track.addEventListener('touchend', function (event) {
+      if (!touchStart || event.touches.length) return;
+      var touchEnd = event.changedTouches[0];
+      var horizontal = touchEnd.clientX - touchStart.clientX;
+      var vertical = touchEnd.clientY - touchStart.clientY;
+      touchStart = null;
+      if (Math.abs(horizontal) > 55 && Math.abs(horizontal) > 1.5 * Math.abs(vertical)) {
+        chooseSlide(activeSlide + (horizontal < 0 ? 1 : -1));
+      }
+    }, { passive: true });
+
+    heroControls.hidden = false;
+    updateRotation();
   }
 
   // Open gallery, product, brand and category images in the shared image modal.
