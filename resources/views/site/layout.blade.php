@@ -3,6 +3,7 @@
   $title = trim($__env->yieldContent('title'));
   $fullTitle = $title !== '' ? $title.' | '.$biz : (setting('meta_title') ?: $biz);
   $desc = trim($__env->yieldContent('description')) ?: setting('meta_description');
+  $canonical = trim($__env->yieldContent('canonical')) ?: url()->current();
   $primary = preg_match('/^#[0-9a-fA-F]{6}$/', (string) setting('primary_color')) ? setting('primary_color') : '#0D6B4B';
   $dark = preg_match('/^#[0-9a-fA-F]{6}$/', (string) setting('dark_color')) ? setting('dark_color') : '#084B37';
   $logo = setting_url('logo_header');
@@ -29,11 +30,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ $fullTitle }}</title>
   <meta name="description" content="{{ $desc }}">
-  @if (setting('meta_keywords'))<meta name="keywords" content="{{ setting('meta_keywords') }}">@endif
-  @if (trim($__env->yieldContent('noindex')) !== '' || ! filter_var(setting('robots_index', true), FILTER_VALIDATE_BOOLEAN))<meta name="robots" content="noindex,nofollow">@endif
-  <link rel="canonical" href="{{ url()->current() }}">
+  @if (! filter_var(setting('robots_index', true), FILTER_VALIDATE_BOOLEAN))
+    <meta name="robots" content="noindex,nofollow">
+  @elseif (trim($__env->yieldContent('noindex')) !== '')
+    <meta name="robots" content="noindex,follow">
+  @endif
+  <link rel="canonical" href="{{ $canonical }}">
   <meta property="og:type" content="{{ $isProductPage ? 'product' : 'website' }}"><meta property="og:site_name" content="{{ $biz }}">
-  <meta property="og:title" content="{{ $fullTitle }}"><meta property="og:description" content="{{ $desc }}"><meta property="og:url" content="{{ $isProductPage ? route('site.product', request()->route('product')) : url()->current() }}">
+  <meta property="og:title" content="{{ $fullTitle }}"><meta property="og:description" content="{{ $desc }}"><meta property="og:url" content="{{ $canonical }}">
   @if ($isProductPage)
     @if ($productOgImage)
       <meta property="og:image" content="{{ $productOgImage }}">
@@ -63,6 +67,9 @@
   .brand-logo{height:44px;width:auto}.hp{position:absolute!important;left:-9999px;height:0;overflow:hidden}
   .prose p,.prose li{color:#34463e}.prose h2{font-size:1.4rem;margin-top:1.6rem}.prose h3{font-size:1.15rem;margin-top:1.2rem}
   @if (setting('custom_css')){!! str_ireplace('</style', '', (string) setting('custom_css')) !!}@endif</style>
+  @if (request()->routeIs('site.home', 'site.contact'))
+    @include('site.partials.pharmacy-structured-data')
+  @endif
   @stack('head')
   @if (setting('header_scripts')){!! setting('header_scripts') !!}@endif
 </head>

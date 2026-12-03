@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # Consolidate the public www hostname without changing request paths or query strings.
+    RewriteCond %{HTTP_HOST} ^www\.thecuremedicalhall\.in$ [NC]
+    RewriteRule ^ https://thecuremedicalhall.in%{REQUEST_URI} [R=308,L,NE]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

@@ -1,5 +1,14 @@
 @extends('site.layout')
-@section('title', 'Health articles')
+@php
+  $pageNumber = $posts->currentPage();
+  $articleParams = array_filter(['category' => $cats->contains($current) ? $current : null, 'page' => $pageNumber > 1 ? $pageNumber : null], static fn ($value) => $value !== null);
+@endphp
+@section('canonical', new \Illuminate\Support\HtmlString(route('site.blog', $articleParams)))
+@if ($q !== '' || $pageNumber > $posts->lastPage())
+  @section('noindex', '1')
+@endif
+@section('title', ($articleParams['category'] ?? 'Health articles').($pageNumber > 1 ? ' – Page '.$pageNumber : ''))
+@section('description', 'Browse health and pharmacy articles from '.setting('business_name').'.')
 @section('content')
 @include('site.partials.hero', ['crumbs' => ['Articles' => null], 'heading' => 'Health articles', 'lead' => 'General reading. Not a substitute for advice from a doctor or pharmacist.'])
 <section class="section-sm"><div class="container">

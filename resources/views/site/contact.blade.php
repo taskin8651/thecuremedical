@@ -1,6 +1,6 @@
 @extends('site.layout')
-@section('title', 'Contact')
-@section('description', 'Contact '.setting('business_name').'. Call, WhatsApp, visit or send an enquiry.')
+@section('title', 'Contact, Address & Directions')
+@section('description', 'Visit '.setting('business_name').' at '.setting('address').'. Call or WhatsApp to check availability before visiting.')
 @section('content')
 @include('site.partials.hero', ['crumbs' => ['Contact' => null], 'heading' => 'Contact us', 'lead' => 'Call, message or visit the store. We are happy to help.'])
 <section class="section-sm"><div class="container"><div class="row g-4">

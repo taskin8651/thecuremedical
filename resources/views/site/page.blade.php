@@ -1,4 +1,5 @@
 @extends('site.layout')
+@section('canonical', new \Illuminate\Support\HtmlString(route('site.page', $page->slug)))
 @section('title', $page->seo_title ?: $page->title)
 @section('description', $page->seo_description ?: \Illuminate\Support\Str::limit(strip_tags((string) $page->content), 155))
 @section('content')

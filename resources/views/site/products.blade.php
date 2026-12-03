@@ -1,6 +1,15 @@
 @extends('site.layout')
-@section('title', $current ? $current->name : 'Products')
-@section('description', 'Browse products at '.setting('business_name').'. Ask the store to confirm availability.')
+@php
+  $pageNumber = $products->currentPage();
+  $catalogueParams = array_filter(['category' => $current?->slug, 'page' => $pageNumber > 1 ? $pageNumber : null], static fn ($value) => $value !== null);
+  $catalogueTitle = $current?->name ?? 'Pharmacy Products';
+@endphp
+@section('canonical', new \Illuminate\Support\HtmlString(route('site.products', $catalogueParams)))
+@if ($q !== '' || $sort !== 'name' || $pageNumber > $products->lastPage())
+  @section('noindex', '1')
+@endif
+@section('title', $catalogueTitle.($pageNumber > 1 ? ' – Page '.$pageNumber : ''))
+@section('description', \Illuminate\Support\Str::limit(strip_tags((string) $current?->description), 155) ?: 'Browse '.($current?->name ?? 'the pharmacy catalogue').' at '.setting('business_name').'. Call the store to confirm availability.')
 @section('content')
 <div data-catalogue-heading>
   @include('site.partials.hero', ['crumbs' => ['Products' => null], 'heading' => $current ? $current->name : 'Products', 'lead' => 'Please confirm availability with the store before you visit.'])
