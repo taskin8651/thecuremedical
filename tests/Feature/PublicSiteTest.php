@@ -7,6 +7,8 @@ use App\Models\Enquiry;
 use App\Support\Settings;
 use Database\Seeders\SiteContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\Helpers;
 use Tests\TestCase;
 
@@ -31,6 +33,33 @@ class PublicSiteTest extends TestCase
         Settings::set('show_categories', '0');
         Settings::flush();
         $this->get('/')->assertDontSee('id="categories"', false);
+    }
+
+    public function test_homepage_notice_defaults_to_install_and_supports_custom_content(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Install our app')->assertSee('data-install-notice="1"', false);
+        $this->get('/products')->assertOk()->assertDontSee('id="storefront-notice"', false);
+
+        Storage::fake('public');
+        $this->actingAs($this->staff('Manager'));
+        $editUrl = route('admin.content.homepage', ['tab' => 'notice']);
+        $this->get($editUrl)->assertOk()->assertSee('Notice description')->assertSee('Notice image');
+        $data = [
+            'tab' => 'notice', 'notice_enabled' => '1', 'notice_install_app' => '0',
+            'notice_title' => 'Store update', 'notice_description' => 'See our opening hours.',
+            'notice_link' => 'https://example.com/hours', 'notice_link_label' => 'View hours',
+        ];
+        $this->from($editUrl)->put(route('admin.content.homepage.update'), array_replace($data, ['notice_link' => 'javascript:alert(1)']))
+            ->assertSessionHasErrors('notice_link');
+        $this->put(route('admin.content.homepage.update'), $data + ['notice_image' => UploadedFile::fake()->image('notice.jpg')])
+            ->assertRedirect($editUrl)->assertSessionHasNoErrors();
+        Storage::disk('public')->assertExists(setting('notice_image'));
+        $this->get('/')->assertOk()->assertSee('Store update')->assertSee('See our opening hours.')
+            ->assertSee('href="https://example.com/hours"', false)->assertSee('View hours')->assertSee(setting_url('notice_image'))
+            ->assertSee('data-install-notice="0"', false)->assertDontSee('data-notice-install>', false);
+
+        $this->put(route('admin.content.homepage.update'), array_replace($data, ['notice_enabled' => '0']))->assertRedirect($editUrl);
+        $this->get('/')->assertOk()->assertDontSee('id="storefront-notice"', false);
     }
 
     public function test_catalogue_prices_stay_hidden_and_medical_details_require_verification(): void

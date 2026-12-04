@@ -9,4 +9,5 @@
 @foreach ($sections as $s)
   @include('site.sections.'.$s)
 @endforeach
+@include('site.partials.notice-popup')
 @endsection

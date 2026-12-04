@@ -9,10 +9,16 @@
   const notificationButton = dialog.querySelector("[data-notification-app]");
   const notificationStatus = dialog.querySelector("[data-notification-status]");
   const locationStatus = dialog.querySelector("[data-location-status]");
+  const notice = document.getElementById("storefront-notice");
+  const installNotice = notice?.dataset.installNotice === "1";
+  const noticeInstallButton = notice?.querySelector("[data-notice-install]");
+  const noticeInstallStatus = notice?.querySelector("[data-notice-install-status]");
   const standalone = window.matchMedia("(display-mode: standalone)");
   let installPrompt;
   let installed = standalone.matches || navigator.standalone === true;
   let worker;
+  let noticeReady = document.readyState === "complete";
+  let noticeShown = false;
 
   if (window.isSecureContext && "serviceWorker" in navigator) {
     worker = navigator.serviceWorker.register(dialog.dataset.worker).catch(() => null);
@@ -23,6 +29,33 @@
     installButton.textContent = installed ? "Installed" : "Install app";
     installStatus.textContent = installed ? "The app is installed on this device." : "";
     if (!window.isSecureContext) installStatus.textContent = "Open the secure website to install the app.";
+  }
+
+  function showNotice() {
+    if (!notice || !noticeReady || noticeShown || (installNotice && (installed || !installPrompt))) return;
+    if (document.querySelector("dialog[open]")) return;
+
+    const key = `cure.notice.${notice.dataset.noticeRevision}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+    } catch {
+      // The notice can still open once on this page when storage is blocked.
+    }
+
+    notice.showModal();
+    noticeShown = true;
+    try {
+      sessionStorage.setItem(key, "1");
+    } catch {
+      // Continue without remembering it across navigation.
+    }
+  }
+
+  function markInstalled() {
+    installed = true;
+    installPrompt = undefined;
+    if (installNotice && notice.open) notice.close();
+    showInstallState();
   }
 
   function showNotificationState() {
@@ -54,13 +87,24 @@
 
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
+    if (installed) return;
     installPrompt = event;
+    showNotice();
   });
 
-  window.addEventListener("appinstalled", () => {
-    installed = true;
-    installPrompt = undefined;
-    showInstallState();
+  window.addEventListener("appinstalled", markInstalled);
+  standalone.addEventListener?.("change", event => {
+    if (event.matches) markInstalled();
+  });
+
+  if (noticeReady) showNotice();
+  else document.addEventListener("DOMContentLoaded", () => {
+    noticeReady = true;
+    showNotice();
+  }, { once: true });
+
+  notice?.addEventListener("click", event => {
+    if (event.target === notice) notice.close();
   });
 
   function openSettings() {
@@ -84,9 +128,9 @@
     });
   });
 
-  installButton.addEventListener("click", async () => {
+  async function requestInstall(button, status) {
     if (!installPrompt) {
-      installStatus.textContent = navigator.standalone !== undefined
+      status.textContent = navigator.standalone !== undefined
         ? "Open Share, then choose Add to Home Screen."
         : "Open your browser menu and choose Install app or Add to Home Screen if available.";
       return;
@@ -94,19 +138,23 @@
 
     const prompt = installPrompt;
     installPrompt = undefined;
-    installButton.disabled = true;
+    button.disabled = true;
     try {
-      const choice = await prompt.prompt();
+      const choice = await prompt.prompt() || await prompt.userChoice;
       if (choice?.outcome === "accepted") {
-        installed = true;
-        showInstallState();
+        markInstalled();
+      } else if (noticeInstallButton === button && notice.open) {
+        notice.close();
       }
     } catch {
-      installStatus.textContent = "Installation is unavailable here. Try your browser’s install menu.";
+      status.textContent = "Installation is unavailable here. Try your browser’s install menu.";
     } finally {
-      installButton.disabled = installed;
+      button.disabled = installed;
     }
-  });
+  }
+
+  installButton.addEventListener("click", () => requestInstall(installButton, installStatus));
+  noticeInstallButton?.addEventListener("click", () => requestInstall(noticeInstallButton, noticeInstallStatus));
 
   notificationButton.addEventListener("click", async () => {
     notificationButton.disabled = true;

@@ -142,6 +142,7 @@ return [
         'homepage' => [
             'hero'         => ['Hero banner', ['hero_eyebrow', 'hero_title', 'hero_highlight', 'hero_subtitle', 'hero_image', 'hero_btn1_label', 'hero_btn1_url', 'hero_btn2_label', 'hero_btn2_url']],
             'announcement' => ['Announcement bar', ['announcement_enabled', 'announcement_text', 'announcement_link']],
+            'notice'       => ['Notice popup', ['notice_enabled', 'notice_install_app', 'notice_title', 'notice_description', 'notice_image', 'notice_link', 'notice_link_label']],
             'sections'     => ['Section titles', ['home_brands_title', 'home_categories_title', 'home_categories_text', 'home_products_title', 'home_reviews_title']],
             'about'        => ['About section', ['home_about_eyebrow', 'home_about_title', 'home_about_text', 'home_about_image']],
             'promo'        => ['Promotional banner', ['promo_badge', 'promo_title', 'promo_text', 'promo_btn_label', 'promo_btn_url']],
@@ -211,6 +212,14 @@ return [
         'custom_css'     => ['code', 'Custom CSS', null, 'nullable|string|max:20000'],
 
         // homepage
+        'notice_enabled'     => ['checkbox', 'Show notice popup', true, 'boolean'],
+        'notice_install_app' => ['checkbox', 'Use as an app install notice', true, 'boolean', 'Shows an Install app button only when the browser offers installation. Turn off for a general notice.'],
+        'notice_title'       => ['text', 'Notice title', null, 'nullable|string|max:120'],
+        'notice_description' => ['textarea', 'Notice description', null, 'nullable|string|max:500'],
+        'notice_image'       => ['image', 'Notice image', null, 'nullable|image|mimes:png,jpg,jpeg,webp|max:4096'],
+        'notice_link'        => ['url', 'Notice link', null, 'nullable|url:http,https|max:500'],
+        'notice_link_label'  => ['text', 'Link label', null, 'nullable|string|max:40'],
+
         'hero_eyebrow'    => ['text', 'Hero eyebrow', 'Pharmacy & Medical Store · Bihar Sharif', 'nullable|string|max:120'],
         'hero_title'      => ['text', 'Hero title', 'Your neighbourhood pharmacy,', 'required|string|max:160'],
         'hero_highlight'  => ['text', 'Hero highlighted words', 'made easier.', 'nullable|string|max:80'],

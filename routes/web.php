@@ -109,7 +109,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff.active', 'sec
     Route::put('content/about', [AboutController::class,'update'])->name('content.about.update');
     Route::get('settings', [SettingsController::class,'show'])->name('settings.show');
     Route::put('settings', [SettingsController::class,'update'])->name('settings.update');
-    Route::get('content/homepage', [SettingsController::class,'show'])->name('content.homepage');
+    Route::get('content/homepage', [SettingsController::class,'homepage'])->name('content.homepage');
     Route::put('content/homepage', [SettingsController::class,'updateHomepage'])->name('content.homepage.update');
     Route::resource('roles', RoleController::class)->except(['show']);
     Route::get('activity', [ActivityLogController::class,'index'])->name('activity.index');
