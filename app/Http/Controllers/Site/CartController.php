@@ -35,6 +35,13 @@ class CartController extends Controller
         $cart = $carts->current($request);
         $carts->update($cart, $item, (int) $data['quantity']);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'quantity' => (int) $data['quantity'],
+                'count' => (int) $cart->items()->sum('quantity'),
+            ]);
+        }
+
         return back()->with('status', 'Cart updated.');
     }
 

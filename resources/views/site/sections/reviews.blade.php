@@ -1,6 +1,6 @@
-@if (setting('google_rating') || $testimonials->isNotEmpty())
 <section class="section bg-soft" id="testimonials"><div class="container">
   <div class="section-head reveal"><span class="eyebrow">Testimonials</span><h2>{{ setting('home_reviews_title') }}</h2></div>
+  @if (setting('google_rating') || $testimonials->isNotEmpty())
   <div class="row g-4">
     @if (setting('google_rating'))
     <div class="col-lg-4 reveal"><div class="rating-panel">
@@ -21,5 +21,7 @@
     </div></div>
     @endif
   </div>
+  @else
+    <p class="text-muted-c mb-0">No customer testimonials have been published yet.</p>
+  @endif
 </div></section>
-@endif

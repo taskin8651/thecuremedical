@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\{AboutController, ActivityLogController, BlogCont
 use App\Http\Controllers\Auth\{LoginController, PasswordController};
 use App\Http\Controllers\Site\{BlogController as SiteBlogController, CatalogueController, DemoController, EnquiryController as SiteEnquiryController, HomeController, PageController as SitePageController, SeoController};
 use App\Http\Controllers\Site\{CartController as SiteCartController, CheckoutController, CustomerAccountController};
+use App\Http\Controllers\Site\PhotoEnquiryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('site.home');
@@ -19,6 +20,7 @@ Route::get('/products/{product:slug}', [CatalogueController::class, 'show'])->na
 Route::get('/blog', [SiteBlogController::class, 'index'])->name('site.blog');
 Route::get('/blog/{post:slug}', [SiteBlogController::class, 'show'])->name('site.article');
 Route::post('/enquiry', [SiteEnquiryController::class, 'store'])->middleware('throttle:10,1')->name('site.enquiry');
+Route::post('/photo-enquiry', [PhotoEnquiryController::class, 'store'])->middleware('throttle:5,1')->name('site.photo-enquiry');
 foreach (['privacy' => 'privacy-policy', 'terms' => 'terms-and-conditions', 'refund' => 'return-policy'] as $route => $slug) Route::get('/'.$route, [SitePageController::class, 'legal'])->defaults('slug', $slug)->name('site.'.$route);
 Route::get('/pages/{slug}', [SitePageController::class, 'legal'])->name('site.page');
 Route::get('/cart', [SiteCartController::class, 'index'])->name('cart.index');

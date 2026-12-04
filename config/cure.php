@@ -151,7 +151,7 @@ return [
         ],
     ],
 
-    'home_sections' => ['brands', 'categories', 'products', 'reviews'],
+    'home_sections' => ['products', 'categories', 'brands', 'reviews'],
 
     /*
     | Setting definitions: key => [type, label, default, rules, help]
@@ -202,7 +202,7 @@ return [
         'expiry_alert_days'     => ['number', 'Expiry alert window (days)', '60', 'required|integer|min:1|max:730'],
         'ordering_enabled'      => ['checkbox', 'Online ordering enabled', false, 'boolean', 'Keep OFF until the owner confirms licensing, prescription and delivery requirements.'],
         'payments_enabled'      => ['checkbox', 'Payment recording enabled', false, 'boolean', 'No payment gateway is connected. This only allows staff to record verified payments.'],
-        'prescriptions_enabled' => ['checkbox', 'Prescription workflow enabled', false, 'boolean', 'Staff-only. There is no public prescription upload.'],
+        'prescriptions_enabled' => ['checkbox', 'Prescription register and homepage uploads', false, 'boolean', 'Accepts customer uploads for review in the restricted Prescriptions register.'],
         'payment_methods'       => ['textarea', 'Payment methods', "Cash at store\nUPI to store account\nBank transfer", 'nullable|string|max:500', 'One per line. Never store card numbers.'],
 
         // code (super admin only)
@@ -247,9 +247,9 @@ return [
         'show_categories' => ['checkbox', 'Show categories section', true, 'boolean'],
         'show_products' => ['checkbox', 'Show products section', true, 'boolean'],
         'show_reviews' => ['checkbox', 'Show reviews section', true, 'boolean'],
-        'order_brands' => ['number', 'Position of brands section', '1', 'required|integer|min:1|max:99'],
+        'order_brands' => ['number', 'Position of brands section', '3', 'required|integer|min:1|max:99'],
         'order_categories' => ['number', 'Position of categories section', '2', 'required|integer|min:1|max:99'],
-        'order_products' => ['number', 'Position of products section', '3', 'required|integer|min:1|max:99'],
+        'order_products' => ['number', 'Position of products section', '1', 'required|integer|min:1|max:99'],
         'order_reviews' => ['number', 'Position of testimonials section', '4', 'required|integer|min:1|max:99'],
         'newsletter_text'       => ['textarea', 'Newsletter text', 'Occasional store updates and general wellness reading.', 'nullable|string|max:300'],
     ],

@@ -15,6 +15,27 @@ class SourcedOrderTest extends TestCase
 {
     use Helpers, RefreshDatabase;
 
+    public function test_cart_quantity_buttons_save_without_a_separate_update_button(): void
+    {
+        $this->enable('ordering');
+        $product = $this->product(['name' => 'Cart item', 'is_verified' => true]);
+        $this->post(route('cart.items.store', $product))->assertRedirect(route('cart.index'));
+        $item = Cart::query()->firstOrFail()->items()->firstOrFail();
+
+        $this->get(route('cart.index'))->assertOk()->assertSee('Increase quantity for Cart item')
+            ->assertSee('Decrease quantity for Cart item')->assertDontSee('>Update</button>', false);
+        $this->from(route('cart.index'))->patch(route('cart.items.update', $item), ['quantity' => 2])
+            ->assertRedirect(route('cart.index'));
+        $this->assertSame(2, $item->fresh()->quantity);
+
+        $this->postJson(route('cart.items.update', $item), ['_method' => 'PATCH', 'quantity' => 3])
+            ->assertOk()->assertExactJson(['quantity' => 3, 'count' => 3]);
+        $this->assertSame(3, $item->fresh()->quantity);
+        $this->patchJson(route('cart.items.update', $item), ['quantity' => 0])
+            ->assertUnprocessable()->assertJsonValidationErrors('quantity');
+        $this->assertSame(3, $item->fresh()->quantity);
+    }
+
     public function test_customer_can_request_unpriced_products_and_admin_prices_the_order_without_stock(): void
     {
         $this->enable('ordering', 'payments');

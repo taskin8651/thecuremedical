@@ -13,10 +13,20 @@
     <div class="card-c mb-3"><div class="card-body-c">
       <div class="section-title">Details</div>
       <dl class="dl">
+        <dt>Type</dt><dd>{{ \App\Models\PrescriptionEnquiry::UPLOAD_TYPES[$rx->upload_type] ?? 'Prescription' }}</dd>
         <dt>Name</dt><dd>{{ $rx->name }}</dd><dt>Phone</dt><dd>{{ $rx->phone ?: '-' }}</dd><dt>Email</dt><dd>{{ $rx->email ?: '-' }}</dd>
+        @if ($rx->upload_type)
+          <dt>Source</dt><dd>Homepage upload</dd>
+          <dt>Area</dt><dd>{{ $rx->location_area ?: '-' }}</dd>
+          @if ($rx->latitude !== null && $rx->longitude !== null)
+            <dt>Location</dt><dd><a href="{{ 'https://www.google.com/maps/search/?'.http_build_query(['api' => 1, 'query' => $rx->latitude.','.$rx->longitude]) }}" target="_blank" rel="noopener noreferrer">Open shared location in Google Maps</a></dd>
+          @endif
+        @endif
         <dt>Notes</dt><dd>{!! nl2br(e($rx->notes ?: '-')) !!}</dd>
         <dt>Registered by</dt><dd>{{ $rx->creator?->name ?? '-' }}</dd>
-        <dt>Verified by</dt><dd>{{ $rx->verifier ? $rx->verifier->name.' on '.$rx->verified_at?->format('d M Y, h:i A') : 'Not verified' }}</dd>
+        @if (!in_array($rx->upload_type, ['tablet', 'skin'], true))
+          <dt>Verified by</dt><dd>{{ $rx->verifier ? $rx->verifier->name.' on '.$rx->verified_at?->format('d M Y, h:i A') : 'Not verified' }}</dd>
+        @endif
       </dl>
     </div></div>
     <div class="card-c mb-3"><div class="card-head"><h2>Files</h2></div>
@@ -41,7 +51,7 @@
       </select>
       <label class="form-label" for="staff_notes">Staff notes</label>
       <textarea id="staff_notes" name="staff_notes" rows="6" class="form-control" maxlength="2000">{{ old('staff_notes', $rx->staff_notes) }}</textarea>
-      <div class="form-text">Required when rejecting. Only an authorised pharmacist can mark a prescription verified.</div>
+      <div class="form-text">Required when rejecting.</div>
       <button class="btn-c mt-3" type="submit"><i class="bi bi-check2"></i> Save</button>
     </form>
     @else

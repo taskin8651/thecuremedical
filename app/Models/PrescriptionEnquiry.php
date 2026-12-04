@@ -15,6 +15,8 @@ class PrescriptionEnquiry extends Model implements HasMedia
 
     public const STATUSES = ['received' => 'Received', 'under_review' => 'Under review', 'verified' => 'Verified', 'rejected' => 'Rejected', 'completed' => 'Completed'];
 
+    public const UPLOAD_TYPES = ['prescription' => 'Prescription', 'tablet' => 'Tablet or medicine packaging', 'skin' => 'Skin or wound photo'];
+
     protected $guarded = [];
 
     protected $casts = ['verified_at' => 'datetime'];
@@ -28,7 +30,7 @@ class PrescriptionEnquiry extends Model implements HasMedia
 
     public function auditHidden(): array
     {
-        return ['notes', 'staff_notes']; // clinical text is not copied into the audit log
+        return ['notes', 'staff_notes', 'location_area', 'latitude', 'longitude'];
     }
 
     public function verifier()
@@ -46,6 +48,6 @@ class PrescriptionEnquiry extends Model implements HasMedia
     {
         $this->addMediaCollection('attachments')
             ->useDisk('local')
-            ->acceptsMimeTypes(['application/pdf', 'image/jpeg', 'image/png']);
+            ->acceptsMimeTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
     }
 }

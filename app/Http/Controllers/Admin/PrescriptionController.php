@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
- * Staff-only prescription register. Files go to the PRIVATE disk and can only be downloaded
+ * Restricted register for pharmacy uploads. Files go to the PRIVATE disk and can only be downloaded
  * through an authorised, logged request. Nothing here approves, dispenses or advises
  * automatically: a person with the "verify" permission must review and verify each one.
  */
@@ -31,8 +31,17 @@ class PrescriptionController extends Controller
     {
         return view('admin.partials.disabled', [
             'title' => 'Prescriptions', 'what' => 'Prescription workflow', 'setting' => 'prescriptions_enabled',
-            'text' => 'Handling prescriptions has legal requirements. This staff-only register stays off until the owner or a registered pharmacist confirms the rules that apply. There is no public upload on the website.',
+            'text' => 'The restricted register and homepage upload form are enabled together from Settings.',
         ]);
+    }
+
+    private function nextStatuses(PrescriptionEnquiry $enquiry): array
+    {
+        if (in_array($enquiry->upload_type, ['tablet', 'skin'], true) && $enquiry->status === 'under_review') {
+            return ['completed', 'rejected'];
+        }
+
+        return self::FLOW[$enquiry->status] ?? [];
     }
 
     public function index(Request $request)
@@ -106,7 +115,7 @@ class PrescriptionController extends Controller
         return view('admin.prescriptions.show', [
             'rx' => $prescription,
             'files' => $prescription->getMedia('attachments'),
-            'next' => self::FLOW[$prescription->status] ?? [],
+            'next' => $this->nextStatuses($prescription),
             'trail' => $trail,
         ]);
     }
@@ -124,8 +133,8 @@ class PrescriptionController extends Controller
         $to = $data['status'];
 
         if ($to !== $from) {
-            if (! in_array($to, self::FLOW[$from] ?? [], true)) {
-                return back()->with('error', 'A prescription cannot move from '.PrescriptionEnquiry::STATUSES[$from].' to '.PrescriptionEnquiry::STATUSES[$to].'.');
+            if (! in_array($to, $this->nextStatuses($prescription), true)) {
+                return back()->with('error', 'This request cannot move from '.PrescriptionEnquiry::STATUSES[$from].' to '.PrescriptionEnquiry::STATUSES[$to].'.');
             }
             if ($to === 'verified' && ! $request->user()->can('prescriptions.verify')) {
                 abort(403, 'Only an authorised pharmacist can verify a prescription.');

@@ -5,6 +5,7 @@
 @endpush
 @section('content')
 @include('site.partials.home-hero')
+@include('site.sections.photo-enquiry')
 @foreach ($sections as $s)
   @include('site.sections.'.$s)
 @endforeach

@@ -20,16 +20,17 @@ class PublicSiteTest extends TestCase
         foreach (['/', '/about', '/services', '/gallery', '/contact', '/faq', '/categories', '/products', '/blog', '/privacy', '/terms', '/refund'] as $uri) {
             $this->get($uri)->assertOk();
         }
-        $this->get('/')->assertSee('Everything for everyday care')->assertSee('077804 04602');
+        $this->get('/')->assertSee('Everything for everyday care')->assertSee('077804 04602')
+            ->assertSeeInOrder(['class="home-hero"', 'id="products"', 'id="categories"', 'id="brands"', 'id="testimonials"'], false);
     }
 
     public function test_homepage_sections_can_be_hidden_from_settings(): void
     {
         $this->seed(SiteContentSeeder::class);
-        $this->get('/')->assertSee('id="faq"', false);
-        Settings::set('show_faq', '0');
+        $this->get('/')->assertSee('id="categories"', false);
+        Settings::set('show_categories', '0');
         Settings::flush();
-        $this->get('/')->assertDontSee('id="faq"', false);
+        $this->get('/')->assertDontSee('id="categories"', false);
     }
 
     public function test_catalogue_prices_stay_hidden_and_medical_details_require_verification(): void

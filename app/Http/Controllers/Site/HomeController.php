@@ -12,7 +12,6 @@ class HomeController extends Controller
 {
     public function index()
     {
-        // The homepage is limited to brands, categories, products, and testimonials.
         $sections = collect(config('cure.home_sections'))
             ->filter(fn ($s) => filter_var(setting('show_'.$s, true), FILTER_VALIDATE_BOOLEAN))
             ->sortBy(fn ($s) => (int) setting('order_'.$s, 99))

@@ -62,6 +62,8 @@
   .product-actions__cart input { padding-inline: .55rem; }
   .product-actions :is(.btn-cure, .btn-cure-outline) { padding-inline: .55rem; }
   .cart-item { flex-wrap: wrap; }
+  .cart-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'thumb details remove' '. quantity quantity'; column-gap: .65rem; row-gap: .5rem; padding: .75rem; }
+  .cart-row .cart-thumb { width: 48px; height: 48px; font-size: 1.2rem; }
   .search-overlay { padding-top: 4vh; }
   .search-box { padding: .75rem; }
   .promo::after { font-size: 11rem; }
