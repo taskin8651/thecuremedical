@@ -210,6 +210,7 @@ textarea.code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size
 .activity-item .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--soft); color: var(--primary); display: grid; place-items: center; flex: none; }
 .list-row { display: flex; justify-content: space-between; gap: .75rem; padding: .7rem 1.25rem; border-bottom: 1px solid var(--line); align-items: center; }
 .list-row:last-child { border-bottom: 0; }
+.prescription-image-preview { display: block; width: 100%; max-height: 68vh; object-fit: contain; border: 1px solid var(--line); border-radius: 12px; }
 .chart-box { position: relative; height: 280px; }
 .tabs-c { display: flex; gap: .3rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 1.25rem; }
 .tabs-c a { padding: .6rem 1rem; border-radius: 10px 10px 0 0; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; }

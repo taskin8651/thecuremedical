@@ -109,11 +109,11 @@ html:has(.photo-dialog:modal) { overflow: hidden; }
 }
 .photo-camera-button:hover { border-color: var(--primary); background: var(--primary-soft); }
 .photo-camera-button:disabled { opacity: .55; }
-.photo-camera-button[hidden], .photo-camera-status:empty { display: none; }
+.photo-camera-button[hidden], .photo-camera-status:empty, .photo-reference-status:empty { display: none; }
 .photo-camera-preview { margin-top: .65rem; }
 .photo-camera-preview video { display: block; width: 100%; max-height: min(32vh, 17rem); border-radius: .85rem; background: #172b24; }
 .photo-camera-controls { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .4rem; }
-.photo-camera-status { margin: .35rem 0; color: #495f54; font-size: .875rem; }
+.photo-camera-status, .photo-reference-status { margin: .35rem 0; color: #495f54; font-size: .875rem; }
 .photo-file-content i { font-size: 1.45rem; }
 .photo-file-help, .photo-file-name { display: block; font-size: .875rem; overflow-wrap: anywhere; }
 .photo-file-name { margin-top: .25rem; }
@@ -129,6 +129,7 @@ html:has(.photo-dialog:modal) { overflow: hidden; }
 .photo-location-button span { font-weight: 400; }
 .photo-submit { min-height: 48px; }
 .photo-upload-success p { margin-bottom: .4rem; }
+.photo-reference-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .photo-upload-success strong { display: inline-block; padding: .35rem .8rem; border-radius: .6rem; background: var(--primary-soft); color: var(--primary-dark); }
 
 @keyframes photo-dialog-in {

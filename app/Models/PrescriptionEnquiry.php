@@ -17,6 +17,8 @@ class PrescriptionEnquiry extends Model implements HasMedia
 
     public const UPLOAD_TYPES = ['prescription' => 'Prescription', 'tablet' => 'Tablet or medicine packaging', 'skin' => 'Skin or wound photo'];
 
+    public const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
     protected $guarded = [];
 
     protected $casts = ['verified_at' => 'datetime'];
@@ -48,6 +50,6 @@ class PrescriptionEnquiry extends Model implements HasMedia
     {
         $this->addMediaCollection('attachments')
             ->useDisk('local')
-            ->acceptsMimeTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+            ->acceptsMimeTypes(['application/pdf', ...self::IMAGE_MIME_TYPES]);
     }
 }

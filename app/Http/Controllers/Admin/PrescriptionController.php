@@ -12,8 +12,8 @@ use Illuminate\Validation\Rule;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
- * Restricted register for pharmacy uploads. Files go to the PRIVATE disk and can only be downloaded
- * through an authorised, logged request. Nothing here approves, dispenses or advises
+ * Restricted register for pharmacy uploads. Access to private files is authorised and logged.
+ * Nothing here approves, dispenses or advises
  * automatically: a person with the "verify" permission must review and verify each one.
  */
 class PrescriptionController extends Controller
@@ -173,11 +173,32 @@ class PrescriptionController extends Controller
         return redirect()->route('admin.prescriptions.index')->with('success', 'Prescription removed from the register.');
     }
 
-    public function download(Request $request, PrescriptionEnquiry $prescription, Media $media)
+    private function authorizeAttachment(Request $request, PrescriptionEnquiry $prescription, Media $media): void
     {
         abort_unless($request->user()->can('prescriptions.download'), 403);
         abort_unless(feature('prescriptions'), 404);
         abort_unless($media->model_type === PrescriptionEnquiry::class && (int) $media->model_id === (int) $prescription->id && $media->collection_name === 'attachments', 404);
+    }
+
+    public function preview(Request $request, PrescriptionEnquiry $prescription, Media $media)
+    {
+        $this->authorize('view', $prescription);
+        $this->authorizeAttachment($request, $prescription, $media);
+        abort_unless(in_array($media->mime_type, PrescriptionEnquiry::IMAGE_MIME_TYPES, true), 404);
+
+        ActivityLog::record('viewed', $prescription, "Prescription {$prescription->reference} image previewed", ['media_id' => $media->id]);
+
+        return response()->file($media->getPath(), [
+            'Content-Type' => $media->mime_type,
+            'Content-Disposition' => 'inline',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function download(Request $request, PrescriptionEnquiry $prescription, Media $media)
+    {
+        $this->authorizeAttachment($request, $prescription, $media);
 
         ActivityLog::record('downloaded', $prescription, "Prescription {$prescription->reference} file downloaded");
 

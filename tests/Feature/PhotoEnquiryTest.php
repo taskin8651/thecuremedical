@@ -41,6 +41,8 @@ class PhotoEnquiryTest extends TestCase
 
         $enquiry = PrescriptionEnquiry::query()->firstOrFail();
         $response->assertRedirect(route('site.home').'#photo-enquiry')->assertSessionHas('photo_enquiry_reference', $enquiry->reference);
+        $this->get(route('site.home'))->assertOk()->assertSee($enquiry->reference)
+            ->assertSee('Copy reference')->assertSee('take a screenshot before closing');
         $this->assertNull($enquiry->customer_id);
         $this->assertSame('Guest customer', $enquiry->name);
         $this->assertNull($enquiry->verified_by);
@@ -54,12 +56,17 @@ class PhotoEnquiryTest extends TestCase
         $this->assertNotSame('private-original-name.jpg', $media->file_name);
         Storage::disk('local')->assertExists($media->getPathRelativeToRoot());
 
-        $fileUrl = route('admin.prescriptions.download', [$enquiry, $media]);
+        $fileUrl = route('admin.prescriptions.files.preview', [$enquiry, $media]);
         $this->get($fileUrl)->assertRedirect(route('login'));
         $this->actingAs($this->staff('Support Staff'))->get($fileUrl)->assertForbidden();
-        $this->actingAs($this->staff('Pharmacist'))->get($fileUrl)->assertDownload();
+        $this->actingAs($this->staff('Pharmacist'))->get($fileUrl)->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')->assertHeader('Content-Disposition', 'inline');
+        $otherEnquiry = PrescriptionEnquiry::query()->create(['name' => 'Other customer']);
+        $this->get(route('admin.prescriptions.files.preview', [$otherEnquiry, $media]))->assertNotFound();
         $this->get(route('admin.prescriptions.show', $enquiry))->assertOk()
-            ->assertSee('Skin or wound photo')->assertSee('Open shared location in Google Maps');
+            ->assertSee('Skin or wound photo')->assertSee('Open shared location in Google Maps')
+            ->assertSee($fileUrl)->assertDontSee(route('admin.prescriptions.download', [$enquiry, $media]));
+        $this->assertDatabaseHas('activity_logs', ['action' => 'viewed', 'description' => "Prescription {$enquiry->reference} image previewed"]);
 
         $statusUrl = route('admin.prescriptions.update', $enquiry);
         $this->put($statusUrl, ['status' => 'under_review'])->assertSessionHas('success');
@@ -87,6 +94,14 @@ class PhotoEnquiryTest extends TestCase
             'customer_id' => $customer->id, 'name' => $customer->name, 'email' => $customer->email, 'upload_type' => 'prescription',
             'location_area' => 'Khasganj', 'latitude' => null, 'longitude' => null,
         ]);
+
+        $enquiry = PrescriptionEnquiry::query()->firstOrFail();
+        $media = $enquiry->getFirstMedia('attachments');
+        $downloadUrl = route('admin.prescriptions.download', [$enquiry, $media]);
+        $this->actingAs($this->staff('Pharmacist'))->get(route('admin.prescriptions.show', $enquiry))
+            ->assertOk()->assertSee($downloadUrl);
+        $this->get($downloadUrl)->assertDownload();
+        $this->get(route('admin.prescriptions.files.preview', [$enquiry, $media]))->assertNotFound();
     }
 
     public function test_invalid_file_and_partial_location_are_rejected(): void

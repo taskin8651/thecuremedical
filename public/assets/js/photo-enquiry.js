@@ -22,6 +22,26 @@
     const success = document.getElementById('photo-upload-success');
     let cameraAttempt = 0;
 
+    if (success) {
+        const reference = document.getElementById('photo-reference-number');
+        const copyStatus = document.getElementById('photo-reference-status');
+        document.getElementById('photo-copy-reference').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(reference.textContent.trim());
+                copyStatus.textContent = 'Reference number copied.';
+            } catch {
+                const selection = window.getSelection();
+                if (selection) {
+                    const range = document.createRange();
+                    range.selectNodeContents(reference);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                }
+                copyStatus.textContent = 'Copy the number manually or take a screenshot.';
+            }
+        });
+    }
+
     open.hidden = false;
     open.addEventListener('click', () => {
         if (success && !success.hidden) {

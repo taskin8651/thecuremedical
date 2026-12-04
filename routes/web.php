@@ -133,5 +133,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff.active', 'sec
     Route::resource('prescriptions', PrescriptionController::class);
     Route::get('prescriptions/{prescription}/media/{media}', [PrescriptionController::class,'download'])->name('prescriptions.download');
     Route::get('prescriptions/{prescription}/files/{media}', [PrescriptionController::class,'download'])->name('prescriptions.files.download');
+    Route::get('prescriptions/{prescription}/files/{media}/preview', [PrescriptionController::class,'preview'])->name('prescriptions.files.preview');
     Route::resource('purchases', PurchaseController::class)->except(['show']);
 });

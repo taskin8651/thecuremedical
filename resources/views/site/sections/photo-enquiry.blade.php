@@ -30,9 +30,13 @@
           <button type="button" class="btn-icon photo-dialog-close" id="photo-enquiry-close" aria-label="Close upload"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
           <h2 class="photo-upload-form-title" id="photo-dialog-title" tabindex="-1" autofocus>{{ $reference ? 'Photo sent' : 'Send a photo' }}</h2>
           @if ($reference)
-            <div class="photo-upload-success" id="photo-upload-success" role="status">
-              <p>Keep this reference for follow-up.</p>
-              <strong>{{ $reference }}</strong>
+            <div class="photo-upload-success" id="photo-upload-success">
+              <p>Copy your reference number or take a screenshot before closing. Share it with the pharmacy when you call about your upload.</p>
+              <div class="photo-reference-actions">
+                <strong id="photo-reference-number">{{ $reference }}</strong>
+                <button type="button" class="btn-cure-outline" id="photo-copy-reference"><i class="bi bi-copy" aria-hidden="true"></i> Copy reference</button>
+              </div>
+              <p class="photo-reference-status" id="photo-reference-status" role="status"></p>
             </div>
           @endif
           <form method="POST" action="{{ route('site.photo-enquiry') }}" enctype="multipart/form-data" id="photo-enquiry-form" @if ($reference) hidden @endif>

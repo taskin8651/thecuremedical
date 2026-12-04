@@ -31,8 +31,17 @@
     </div></div>
     <div class="card-c mb-3"><div class="card-head"><h2>Files</h2></div>
       @forelse ($files as $f)
-        <div class="list-row"><div><i class="bi bi-file-earmark-medical me-1"></i><strong>{{ $f->file_name ? 'File '.$loop->iteration : 'File' }}</strong> <span class="small text-muted">{{ strtoupper(pathinfo($f->file_name, PATHINFO_EXTENSION)) }} &middot; {{ number_format($f->size / 1024) }} KB</span></div>
-          @can('prescriptions.download')<a class="btn-c-outline btn-sm-c" href="{{ route('admin.prescriptions.download', [$rx->id, $f->id]) }}"><i class="bi bi-download"></i> Download</a>@endcan</div>
+        @php($isImage = in_array($f->mime_type, \App\Models\PrescriptionEnquiry::IMAGE_MIME_TYPES, true))
+        <div class="list-row {{ $isImage ? 'd-block' : '' }}">
+          <div><i class="bi bi-file-earmark-medical me-1" aria-hidden="true"></i><strong>{{ $isImage ? 'Photo' : 'File' }} {{ $loop->iteration }}</strong> <span class="small text-muted">{{ strtoupper(pathinfo($f->file_name, PATHINFO_EXTENSION)) }} &middot; {{ number_format($f->size / 1024) }} KB</span></div>
+          @can('prescriptions.download')
+            @if ($isImage)
+              <img class="prescription-image-preview mt-2" src="{{ route('admin.prescriptions.files.preview', [$rx, $f]) }}" alt="Photo {{ $loop->iteration }} attached to {{ $rx->reference }}">
+            @else
+              <a class="btn-c-outline btn-sm-c" href="{{ route('admin.prescriptions.download', [$rx, $f]) }}"><i class="bi bi-download" aria-hidden="true"></i> Download</a>
+            @endif
+          @endcan
+        </div>
       @empty<div class="empty-state"><i class="bi bi-file-earmark"></i>No files attached.</div>@endforelse
     </div>
     <div class="card-c"><div class="card-head"><h2>Access log</h2></div><div class="px-3">
