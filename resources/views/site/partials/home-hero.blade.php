@@ -1,4 +1,11 @@
 @if ($heroProducts->isNotEmpty())
+  <div class="container pt-4 pb-3">
+    <h1 class="h2 mb-2">{{ setting('business_name') }} – Pharmacy in Bihar Sharif</h1>
+    <p class="mb-0">
+      @if (setting('address')){{ setting('address') }}. @endif
+      <a href="{{ route('site.contact') }}">Get directions and contact details</a>
+    </p>
+  </div>
   <section class="home-hero" id="heroSlider" aria-label="Featured products" @if ($heroProducts->count() > 1) aria-roledescription="carousel" @endif>
     <div class="home-hero__slides" id="heroSlides">
       @foreach ($heroProducts as $product)
@@ -6,7 +13,7 @@
         <article class="home-hero__panel" @if (! $loop->first) hidden @endif aria-roledescription="slide" aria-label="{{ $loop->iteration }} of {{ $loop->count }}">
           <div class="home-hero__intro">
             <p class="home-hero__eyebrow">{{ $product->category?->name ?: (setting('hero_eyebrow') ?: 'Featured products') }}</p>
-            <h1>{{ $product->name }}</h1>
+            <h2 class="home-hero__heading">{{ $product->name }}</h2>
             @if ($product->brand)<p class="home-hero__brand">{{ $product->brand->name }}</p>@endif
           </div>
           <a class="home-hero__visual home-hero__visual--product" href="{{ route('site.product', $product->slug) }}" aria-label="View {{ $product->name }}">
@@ -55,7 +62,7 @@
     <div class="home-hero__panel">
       <div class="home-hero__intro">
         @if (setting('hero_eyebrow'))<p class="home-hero__eyebrow">{{ setting('hero_eyebrow') }}</p>@endif
-        <h1 id="heroTitle">{{ setting('hero_title') }} @if (setting('hero_highlight'))<span>{{ setting('hero_highlight') }}</span>@endif</h1>
+        <h1 id="heroTitle" class="home-hero__heading">{{ setting('hero_title') }} @if (setting('hero_highlight'))<span>{{ setting('hero_highlight') }}</span>@endif</h1>
       </div>
       <div class="home-hero__visual home-hero__visual--photo">
         <img src="{{ $heroImage ?: asset('assets/images/pharmacy-hero.webp') }}" alt="{{ $heroImage ? setting('business_name') : '' }}" width="1040" height="1040" fetchpriority="high">
